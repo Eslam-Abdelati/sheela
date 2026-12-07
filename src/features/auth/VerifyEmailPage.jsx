@@ -9,7 +9,8 @@ import { toast } from "react-hot-toast";
 import { Loading } from "@/components/ui/Loading";
 
 export const VerifyEmailPage = () => {
-  const [otp, setOtp] = useState(["", "", "", ""]);
+  const OTP_LENGTH = 6;
+  const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(""));
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [timer, setTimer] = useState(59);
@@ -54,6 +55,20 @@ export const VerifyEmailPage = () => {
     }
   };
 
+  const handlePaste = (e) => {
+    const pasted = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, OTP_LENGTH);
+    if (!pasted) return;
+    e.preventDefault();
+    const next = Array(OTP_LENGTH).fill("");
+    pasted.split("").forEach((d, i) => (next[i] = d));
+    setOtp(next);
+    const inputs = e.currentTarget.parentElement.querySelectorAll("input");
+    inputs[Math.min(pasted.length, OTP_LENGTH) - 1]?.focus();
+  };
+
   const handleKeyDown = (e, index) => {
     if (e.key === "Backspace") {
       if (otp[index] === "" && e.target.previousSibling) {
@@ -66,7 +81,7 @@ export const VerifyEmailPage = () => {
     e.preventDefault();
     const otpValue = otp.join("");
 
-    if (otpValue.length < 4) {
+    if (otpValue.length < OTP_LENGTH) {
       toast.error("يرجى إدخال رمز التحقق كاملاً");
       return;
     }
@@ -124,7 +139,7 @@ export const VerifyEmailPage = () => {
               تأكيد البريد الإلكتروني
             </h1>
             <p className="text-sm font-medium leading-relaxed">
-              أدخل الرمز المكون من 4 أرقام المرسل إلى: <br />
+              أدخل الرمز المكون من 6 أرقام المرسل إلى: <br />
               <span className="block font-semibold text-brand-primary mt-1">
                 {email}
               </span>
@@ -132,17 +147,20 @@ export const VerifyEmailPage = () => {
           </div>
 
           <form onSubmit={handleVerify} className="space-y-6">
-            <div className="grid grid-cols-4 gap-4 w-full" dir="ltr">
+            <div className="grid grid-cols-6 gap-2 sm:gap-3 w-full" dir="ltr">
               {otp.map((data, index) => (
                 <input
                   key={index}
                   type="text"
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? "one-time-code" : "off"}
                   maxLength="1"
                   value={data}
                   onChange={(e) => handleChange(e.target, index)}
+                  onPaste={handlePaste}
                   onKeyDown={(e) => handleKeyDown(e, index)}
                   className={cn(
-                    "w-full h-14 text-center text-xl font-black rounded-xl border focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary transition-all bg-slate-50/50 hover:bg-slate-50",
+                    "w-full h-12 sm:h-14 text-center text-lg sm:text-xl font-black rounded-xl border focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary transition-all bg-slate-50/50 hover:bg-slate-50",
                     data
                       ? "border-brand-primary bg-orange-50/10 text-brand-primary font-black"
                       : "border-slate-200",

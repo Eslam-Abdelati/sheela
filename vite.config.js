@@ -15,6 +15,14 @@ export default defineConfig({
                 target: 'https://shuhnety-ricmf.ondigitalocean.app',
                 changeOrigin: true,
                 rewrite: (path) => path.replace(/^\/api/, ''),
+            },
+            // ngrok backend (local testing) - proxied to avoid browser CORS errors
+            '/ngrok-api': {
+                target: 'https://healthy-salmon-darling.ngrok-free.app',
+                changeOrigin: true,
+                secure: true,
+                headers: { 'ngrok-skip-browser-warning': 'true' },
+                rewrite: (path) => path.replace(/^\/ngrok-api/, ''),
             }
         }
     },

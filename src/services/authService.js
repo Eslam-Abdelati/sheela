@@ -2,6 +2,9 @@ import axiosClient from '../api/axiosClient';
 import { API_ENDPOINTS } from '../api/endpoints';
 import Cookies from 'js-cookie';
 
+// ngrok backend for local testing, routed through the Vite dev proxy (/ngrok-api) to avoid CORS
+const NGROK_CONFIG = { baseURL: '/ngrok-api' };
+
 export const authService = {
     /**
      * Upload user image
@@ -95,8 +98,9 @@ export const authService = {
             
             // رابط ngrok للتجربة المحلية:
             const response = await axiosClient.post(
-                'https://healthy-salmon-darling.ngrok-free.app/auth/forgot-password?ngrok-skip-browser-warning=true', 
-                { phone_number }
+                '/auth/forgot-password',
+                { phone_number },
+                NGROK_CONFIG
             );
             return response.data;
         } catch (error) {
@@ -122,11 +126,12 @@ export const authService = {
 
             // رابط ngrok للتجربة المحلية:
             const response = await axiosClient.post(
-                'https://healthy-salmon-darling.ngrok-free.app/auth/verify-reset-code?ngrok-skip-browser-warning=true', 
+                '/auth/verify-reset-code',
                 {
                     phone_number,
                     code: Number(code)
-                }
+                },
+                NGROK_CONFIG
             );
             return response.data;
         } catch (error) {
@@ -152,12 +157,13 @@ export const authService = {
 
             // رابط ngrok للتجربة المحلية:
             const response = await axiosClient.post(
-                'https://healthy-salmon-darling.ngrok-free.app/auth/reset-password?ngrok-skip-browser-warning=true', 
+                '/auth/reset-password',
                 {
                     userId: Number(resetData.userId),
                     password: resetData.password,
                     confirm_password: resetData.confirm_password
-                }
+                },
+                NGROK_CONFIG
             );
             return response.data;
         } catch (error) {

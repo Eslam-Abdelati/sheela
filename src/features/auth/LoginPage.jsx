@@ -14,7 +14,11 @@ import { Loading } from "@/components/ui/Loading";
 import coverImage from "@/assets/cover.jpg";
 
 const loginSchema = z.object({
-  email: z.string().trim().email("بريد إلكتروني غير صالح"),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "رقم الهاتف مطلوب")
+    .regex(/^01[0125]\d{8}$/, "رقم هاتف مصري غير صالح"),
   password: z.string().min(1, "كلمة المرور مطلوبة"),
 });
 
@@ -38,7 +42,7 @@ export const LoginPage = () => {
     setIsLoading(true);
     const trimmedData = {
       ...data,
-      email: data.email.trim(),
+      phone: data.phone.trim(),
     };
 
     try {
@@ -51,12 +55,13 @@ export const LoginPage = () => {
       const verified = isVerified ?? is_verified;
 
       if (!access_token && verified === false) {
-        toast.error("يجب تفعيل البريد الإلكتروني أولاً قبل تسجيل الدخول");
+        toast.error("يجب تفعيل الحساب أولاً قبل تسجيل الدخول");
 
         setTimeout(() => {
           navigate("/verify-email", {
             state: {
-              email: data.email.trim(),
+              email: apiData?.email || apiData?.user?.email,
+              phone: data.phone.trim(),
               role: rawRole === "client" ? "customer" : rawRole,
             },
           });
@@ -76,7 +81,7 @@ export const LoginPage = () => {
     } catch (error) {
       // Show error from API
       const errorMsg =
-        error.message || "البريد الإلكتروني أو كلمة المرور غير صحيحة";
+        error.message || "رقم الهاتف أو كلمة المرور غير صحيحة";
       toast.error(errorMsg);
     } finally {
       setIsLoading(false);
@@ -109,19 +114,24 @@ export const LoginPage = () => {
           <form onSubmit={handleSubmit(onLoginSubmit)} className="space-y-5">
             <div className="space-y-1.5 text-sm">
               <span className="text-slate-900 font-semibold block">
-                البريد الإلكتروني
+                رقم الهاتف
               </span>
               <input
-                {...register("email")}
+                {...register("phone")}
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                maxLength={11}
+                dir="ltr"
                 className={cn(
                   "block w-full text-sm rounded-xl border focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary px-4 py-3.5 transition-all bg-slate-50/50 hover:bg-slate-50",
-                  errors.email ? "border-red-500" : "border-slate-200",
+                  errors.phone ? "border-red-500" : "border-slate-200",
                 )}
-                placeholder="example@mail.com"
+                placeholder="01xxxxxxxxx"
               />
-              {errors.email && (
+              {errors.phone && (
                 <span className="text-xs text-red-500 mt-1 block font-semibold">
-                  {errors.email.message}
+                  {errors.phone.message}
                 </span>
               )}
             </div>
