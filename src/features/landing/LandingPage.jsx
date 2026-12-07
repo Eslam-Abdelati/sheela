@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import coverImage from "@/assets/cover.jpg";
+import cover2Image from "@/assets/cover2.png";
 import { HashLink } from "react-router-hash-link";
 import { SimpleFooter } from "@/components/SimpleFooter";
 import { PublicNavbar } from "@/components/PublicNavbar";
@@ -491,7 +492,7 @@ export const LandingPage = () => {
             <img
               className="rounded-2xl shadow-2xl w-full h-[450px] object-cover"
               alt="كباتن شريك نقل شيلة"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAn1AdlhLU87j_ey4fWuEo-Ikos6Ez1tLRqP5jvuNYm1_Y6oXllBmrp2ByFT0o7ku1eLCXU4bizXjyDHDO7WeFR8TicydWWoXN1HCGXExzJfiIVjeDnxynP3K1gQl6t7KgJkiaBYljXfsztLPdAVG146yzBPPpO6lBV6bXWlSDsopHxkaADT0mKLHXIUNGNUZrhwINvo92f8n_dKUfJ75_CaHYr-9CuBdfqrZ7l7xRY17q569yIHaA"
+              src={cover2Image}
             />
           </div>
           <div className="order-1 md:order-2 space-y-8">

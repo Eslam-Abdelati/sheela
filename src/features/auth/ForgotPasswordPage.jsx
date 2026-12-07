@@ -9,9 +9,9 @@ import { toast } from "react-hot-toast";
 import { Loading } from "@/components/ui/Loading";
 
 export const ForgotPasswordPage = () => {
-  const [step, setStep] = useState(1); // 1: Email, 2: OTP, 3: New Password
-  const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState(["", "", "", ""]);
+  const [step, setStep] = useState(1); // 1: Phone, 2: OTP, 3: New Password
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -38,10 +38,10 @@ export const ForgotPasswordPage = () => {
     e.preventDefault();
 
     const newErrors = {};
-    if (!email) {
-      newErrors.email = "يرجى إدخال البريد الإلكتروني";
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = "بريد إلكتروني غير صالح";
+    if (!phoneNumber) {
+      newErrors.phoneNumber = "يرجى إدخال رقم الهاتف";
+    } else if (!/^01[0125]\d{8}$/.test(phoneNumber)) {
+      newErrors.phoneNumber = "رقم هاتف مصري غير صالح";
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -51,11 +51,11 @@ export const ForgotPasswordPage = () => {
 
     setIsLoading(true);
     try {
-      await authService.forgotPassword(email);
+      await authService.forgotPassword(phoneNumber);
       setStep(2);
       setTimer(59);
       setErrors({});
-      toast.success("تم إرسال رمز استعادة كلمة المرور إلى بريدك الإلكتروني");
+      toast.success("تم إرسال رمز استعادة كلمة المرور إلى رقم هاتفك عبر الواتساب");
     } catch (error) {
       toast.error(error.message || "فشل إرسال رمز التحقق");
     } finally {
@@ -66,7 +66,7 @@ export const ForgotPasswordPage = () => {
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
 
-    if (otp.join("").length < 4) {
+    if (otp.length < 6) {
       toast.error("يرجى إدخال الرمز كاملاً");
       setErrors({ otp: "يرجى إدخال الرمز كاملاً" });
       return;
@@ -74,8 +74,7 @@ export const ForgotPasswordPage = () => {
 
     setIsLoading(true);
     try {
-      const code = otp.join("");
-      const res = await authService.verifyResetCode(email, code);
+      const res = await authService.verifyResetCode(phoneNumber, otp);
       toast.success("تم التحقق من الرمز بنجاح");
 
       // Assuming res.data.id or res.id contains the userId
@@ -135,9 +134,9 @@ export const ForgotPasswordPage = () => {
     setIsLoading(true);
 
     try {
-      await authService.forgotPassword(email);
+      await authService.forgotPassword(phoneNumber);
       setTimer(59);
-      toast.success("تم إعادة إرسال رمز التحقق إلى بريدك الإلكتروني");
+      toast.success("تم إعادة إرسال رمز التحقق إلى رقم هاتفك عبر الواتساب");
     } catch (error) {
       toast.error(error.message || "فشل إعادة إرسال الرمز");
     } finally {
@@ -145,14 +144,7 @@ export const ForgotPasswordPage = () => {
     }
   };
 
-  const handleOtpChange = (element, index) => {
-    if (isNaN(element.value)) return false;
-    if (errors.otp) setErrors({});
-    setOtp([...otp.map((d, idx) => (idx === index ? element.value : d))]);
-    if (element.nextSibling && element.value !== "") {
-      element.nextSibling.focus();
-    }
-  };
+  // handleOtpChange removed since otp is now a single input field
 
   return (
     <div
@@ -173,32 +165,32 @@ export const ForgotPasswordPage = () => {
                 <h1 className="text-2xl font-semibold text-slate-900">
                   نسيت كلمة المرور؟
                 </h1>
-                <p className="text-sm font-medium">
-                  أدخل بريدك الإلكتروني وسنرسل لك رمزاً لإعادة تعيين كلمة
-                  المرور.
+                <p className="text-sm font-medium text-center">
+                  أدخل رقم هاتفك وسنرسل لك رمزاً لإعادة تعيين كلمة
+                  المرور عبر الواتساب.
                 </p>
               </div>
               <form onSubmit={handleSendCode} className="space-y-5">
                 <div className="space-y-1.5 text-sm">
                   <span className="text-slate-900 font-semibold block">
-                    البريد الإلكتروني
+                    رقم الهاتف
                   </span>
                   <input
-                    type="email"
-                    value={email}
+                    type="tel"
+                    value={phoneNumber}
                     onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errors.email) setErrors({});
+                      setPhoneNumber(e.target.value);
+                      if (errors.phoneNumber) setErrors({});
                     }}
-                    placeholder="example@mail.com"
+                    placeholder="01xxxxxxxxx"
                     className={cn(
                       "block w-full text-sm rounded-xl border focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary px-4 py-3.5 transition-all bg-slate-50/50 hover:bg-slate-50",
-                      errors.email ? "border-red-500" : "border-slate-200",
+                      errors.phoneNumber ? "border-red-500" : "border-slate-200",
                     )}
                   />
-                  {errors.email && (
+                  {errors.phoneNumber && (
                     <span className="text-xs text-red-500 mt-1 block font-semibold">
-                      {errors.email}
+                      {errors.phoneNumber}
                     </span>
                   )}
                 </div>
@@ -221,31 +213,34 @@ export const ForgotPasswordPage = () => {
             <div className="space-y-6">
               <div className="space-y-3 flex flex-col items-center justify-center">
                 <h1 className="text-2xl font-semibold text-slate-900">
-                  تحقق من بريدك
+                  تحقق من رقم هاتفك
                 </h1>
-                <p className="text-sm font-medium">
-                  أدخل الرمز المكون من 4 أرقام المرسل إلى <br />
+                <p className="text-sm font-medium text-center">
+                  أدخل الرمز المكون من 6 أرقام المرسل عبر الواتساب إلى <br />
                   <span className="font-semibold text-brand-primary">
-                    {email}
+                    {phoneNumber}
                   </span>
                 </p>
               </div>
               <form onSubmit={handleVerifyOtp} className="space-y-6">
                 <div className="space-y-4">
-                  <div className="grid grid-cols-4 gap-4 w-full" dir="ltr">
-                    {otp.map((data, index) => (
-                      <input
-                        key={index}
-                        type="text"
-                        maxLength="1"
-                        value={data}
-                        onChange={(e) => handleOtpChange(e.target, index)}
-                        className={cn(
-                          "block w-full text-center mt-1 text-2xl font-bold rounded-xl border focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary py-3.5 transition-all bg-slate-50/50 hover:bg-slate-50",
-                          errors.otp ? "border-red-500" : "border-slate-200",
-                        )}
-                      />
-                    ))}
+                  <div className="w-full" dir="ltr">
+                    <input
+                      type="text"
+                      maxLength="6"
+                      pattern="\d{6}"
+                      value={otp}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "");
+                        setOtp(val);
+                        if (errors.otp) setErrors({});
+                      }}
+                      placeholder="------"
+                      className={cn(
+                        "block w-full text-center mt-1 text-2xl font-bold tracking-[1em] pl-[1em] rounded-xl border focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary py-3.5 transition-all bg-slate-50/50 hover:bg-slate-50",
+                        errors.otp ? "border-red-500" : "border-slate-200",
+                      )}
+                    />
                   </div>
                   {errors.otp && (
                     <span className="text-xs text-red-500 mt-1 block font-semibold">

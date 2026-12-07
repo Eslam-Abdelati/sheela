@@ -86,33 +86,54 @@ export const authService = {
 
     /**
      * Send forgot password code
-     * @param {string} email 
+     * @param {string} phone_number 
      */
-    forgotPassword: async (email) => {
+    forgotPassword: async (phone_number) => {
         try {
-            const response = await axiosClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email });
+            // الكود الأصلي:
+            // const response = await axiosClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { phone_number });
+            
+            // رابط ngrok للتجربة المحلية:
+            const response = await axiosClient.post(
+                'https://healthy-salmon-darling.ngrok-free.app/auth/forgot-password?ngrok-skip-browser-warning=true', 
+                { phone_number }
+            );
             return response.data;
         } catch (error) {
-            console.error('Forgot password error:', error);
-            throw new Error(error.response?.data?.message || 'فشل إرسال رمز استعادة كلمة المرور');
+            console.error('Forgot password error details:', error.response?.data || error.message);
+            const serverMsg = error.response?.data?.message || 
+                             (error.response?.data?.errors ? Object.values(error.response.data.errors).flat().join(', ') : null);
+            throw new Error(serverMsg || 'فشل إرسال رمز استعادة كلمة المرور');
         }
     },
 
     /**
      * Verify reset password code
-     * @param {string} email 
+     * @param {string} phone_number 
      * @param {string|number} code 
      */
-    verifyResetCode: async (email, code) => {
+    verifyResetCode: async (phone_number, code) => {
         try {
-            const response = await axiosClient.post(API_ENDPOINTS.AUTH.VERIFY_RESET_CODE, {
-                email,
-                code: Number(code)
-            });
+            // الكود الأصلي:
+            // const response = await axiosClient.post(API_ENDPOINTS.AUTH.VERIFY_RESET_CODE, {
+            //     phone_number,
+            //     code: Number(code)
+            // });
+
+            // رابط ngrok للتجربة المحلية:
+            const response = await axiosClient.post(
+                'https://healthy-salmon-darling.ngrok-free.app/auth/verify-reset-code?ngrok-skip-browser-warning=true', 
+                {
+                    phone_number,
+                    code: Number(code)
+                }
+            );
             return response.data;
         } catch (error) {
-            console.error('Verify reset code error:', error);
-            throw new Error(error.response?.data?.message || 'رمز التحقق غير صحيح أو انتهت صلاحيته');
+            console.error('Verify reset code error details:', error.response?.data || error.message);
+            const serverMsg = error.response?.data?.message || 
+                             (error.response?.data?.errors ? Object.values(error.response.data.errors).flat().join(', ') : null);
+            throw new Error(serverMsg || 'رمز التحقق غير صحيح أو انتهت صلاحيته');
         }
     },
 
@@ -122,14 +143,25 @@ export const authService = {
      */
     resetPassword: async (resetData) => {
         try {
-            const response = await axiosClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
-                userId: Number(resetData.userId),
-                password: resetData.password,
-                confirm_password: resetData.confirm_password
-            });
+            // الكود الأصلي:
+            // const response = await axiosClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
+            //     userId: Number(resetData.userId),
+            //     password: resetData.password,
+            //     confirm_password: resetData.confirm_password
+            // });
+
+            // رابط ngrok للتجربة المحلية:
+            const response = await axiosClient.post(
+                'https://healthy-salmon-darling.ngrok-free.app/auth/reset-password?ngrok-skip-browser-warning=true', 
+                {
+                    userId: Number(resetData.userId),
+                    password: resetData.password,
+                    confirm_password: resetData.confirm_password
+                }
+            );
             return response.data;
         } catch (error) {
-            console.error('Reset password error:', error);
+            console.error('Reset password error details:', error.response?.data || error.message);
             const errorMessage = error.response?.data?.message ||
                 (error.response?.data?.errors ? Object.values(error.response.data.errors).flat().join(', ') : 'فشل إعادة تعيين كلمة المرور');
             throw new Error(errorMessage);
