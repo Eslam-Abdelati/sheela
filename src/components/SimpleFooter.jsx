@@ -29,7 +29,7 @@ export const SimpleFooter = () => {
                   to="/#how"
                   className="hover:text-lp-primary transition-colors"
                 >
-                  كيف يعمل
+                  كيف نعمل
                 </HashLink>
                 <HashLink
                   smooth
@@ -43,7 +43,7 @@ export const SimpleFooter = () => {
                   to="/#drivers"
                   className="hover:text-lp-primary transition-colors"
                 >
-                  الكابتن
+                  للكباتن
                 </HashLink>
               </nav>
             </div>

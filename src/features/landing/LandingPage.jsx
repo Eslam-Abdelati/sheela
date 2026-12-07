@@ -6,11 +6,8 @@ import { HashLink } from "react-router-hash-link";
 import { SimpleFooter } from "@/components/SimpleFooter";
 import { PublicNavbar } from "@/components/PublicNavbar";
 import {
-  Rocket,
   Star,
-  MapPin,
   CheckCircle,
-  Banknote,
   PiggyBank,
   UserCheck,
   Navigation,
@@ -45,16 +42,12 @@ export const LandingPage = () => {
         </div>
         <div className="max-w-lp-container-max mx-auto px-lp-margin-mobile md:px-lp-margin-desktop relative z-10 w-full">
           <div className="max-w-2xl space-y-8">
-            <div className="inline-flex items-center gap-2 bg-lp-primary/20 text-lp-primary-fixed px-4 py-1.5 rounded-full font-label-md backdrop-blur-sm">
-              <Rocket className="h-4 w-4 text-lp-primary-fixed animate-pulse" />
-              مستقبل الشحن في المنطقة
-            </div>
             <h1 className="font-display-lg text-lp-display-lg-mobile md:text-lp-display-lg leading-tight text-white font-bold">
-              اشحن أي شيء... ودع الكابتن يتنافسون على{" "}
+              اشحن أي شيء... ودع الكباتن يتنافسون على{" "}
               <span className="text-lp-primary-fixed font-bold">أفضل سعر</span>
             </h1>
             <p className="font-body-lg text-lp-body-lg text-lp-surface-variant/80 max-w-lg leading-relaxed">
-              أنشئ شحنتك خلال أقل من دقيقة، واستقبل عروض أسعار من عشرات الكابتن
+              أنشئ شحنتك خلال أقل من دقيقة، واستقبل عروض أسعار من عشرات الكباتن
               ثم اختر العرض الأنسب حسب السعر والتقييم ووقت الوصول.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
@@ -131,10 +124,10 @@ export const LandingPage = () => {
                 2
               </div>
               <h3 className="font-headline-md text-lg mb-2 font-bold">
-                زايد الكابتن
+                مزايدة الكباتن
               </h3>
               <p className="text-lp-label-md text-lp-on-surface-variant font-medium">
-                تلقى عروض حية وفورية
+                تلقَّ عروضاً حية وفورية
               </p>
             </div>
             {/* Step 3 */}
@@ -188,7 +181,7 @@ export const LandingPage = () => {
               القوة في يدك... تحكم في ميزانيتك
             </h2>
             <p className="font-body-lg text-lp-on-surface-variant leading-relaxed">
-              لا أسعار ثابتة مفروضة عليك. في شيلة , يتنافس الكابتن للفوز بطلبك،
+              لا أسعار ثابتة مفروضة عليك. في شيلة، يتنافس الكباتن للفوز بطلبك،
               مما يضمن لك الحصول على أقل سعر متاح في السوق مع أعلى جودة خدمة.
             </p>
             <ul className="space-y-4">
@@ -208,99 +201,122 @@ export const LandingPage = () => {
           </div>
           {/* Mockup Card */}
           <div className="relative">
-            <div className="bg-white rounded-2xl shadow-xl p-6 border border-lp-outline-variant/30 space-y-6">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h4 className="font-headline-md text-lg text-lp-on-surface font-bold">
-                    نقل أثاث منزلي
-                  </h4>
-                  <p className="text-lp-label-sm text-lp-on-surface-variant flex items-center gap-1.5 mt-1">
-                    <MapPin className="h-4 w-4 text-lp-on-surface-variant" />{" "}
-                    الداخلة ← بلاط
-                  </p>
+            <div className="bg-white rounded-[16px] shadow-[0_8px_24px_rgba(31,27,22,0.06)] p-6 border border-[#1f1b16]/10 space-y-5">
+              {/* Shipment Header */}
+              <div className="flex flex-wrap justify-between items-start gap-4 pb-5 border-b border-[#1f1b16]/8">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-[18px] leading-[1.35] text-[#1f1b16] !font-semibold">
+                      نقل أثاث منزلي
+                    </h4>
+                    <span className="text-[12px] text-[#7b7266] font-normal tabular-nums">
+                      <bdi dir="ltr">#SH-2048</bdi>
+                    </span>
+                  </div>
+
+                  {/* Route Line */}
+                  <div className="flex items-center gap-2.5 text-[14px] text-[#5e554a] font-normal">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[#fd5202]" />
+                      <span>الداخلة</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="w-8 border-t border-dashed border-[#1f1b16]/25"
+                    />
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full border border-[#1f1b16]/60 bg-white" />
+                      <span>بلاط</span>
+                    </span>
+                    <span className="text-[13px] text-[#7b7266] ps-1">
+                      • ربع نقل
+                    </span>
+                  </div>
                 </div>
-                <div className="bg-lp-primary/10 text-lp-primary px-3 py-1 rounded-lg text-sm font-bold">
-                  بانتظار العروض...
+
+                <div className="inline-flex items-center gap-2 bg-[#f4f1ea] text-[#1f1b16] px-3 py-1 rounded-[6px] text-[13px] font-medium">
+                  <span className="h-2 w-2 rounded-full bg-[#16a34a]" />
+                  <span>عرضان متاحان</span>
                 </div>
               </div>
-              <div className="space-y-4">
+
+              {/* Bids List */}
+              <div className="space-y-3">
                 {/* Bid 1 */}
-                <div className="flex items-center justify-between p-4 bg-lp-surface rounded-xl border border-lp-outline-variant/20 hover:border-lp-primary transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-slate-200">
-                      <img
-                        className="w-full h-full rounded-full object-cover"
-                        alt="خلفية كابتن شحنة أحمد"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZoVprdJZ_aQR335_i7cRSWFOUeRKE9dID-h2TEjU5lViS-wyhBmVYiDAlDs5RrGAlzAcE2wXJlAne2GbSR25vjKRQ1RGm4GC4EJXPu_Lv9oI-7vBRtV_7XcRpPkN4SGaa328cbUaEvmUZYQ0RcapN2cQqhzc5_l99hGgotKjKy1nCNnkos3TUAjbJCvOJIvYQ27bl5ptb3tq-YvACB1BX-6kS64L5xRUooBKqNhI1i2udyjvPDCY"
-                      />
+                <div className="flex items-center justify-between gap-4 p-4 bg-[#faf8f5] rounded-[10px] border border-[#1f1b16]/8 hover:border-[#1f1b16]/20 transition-colors duration-150">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-full bg-[#efe9df] border border-[#1f1b16]/10 text-[#1f1b16] text-[13px] font-medium flex items-center justify-center shrink-0">
+                      أس
                     </div>
-                    <div>
-                      <div className="font-bold text-lp-on-surface">
+                    <div className="space-y-0.5">
+                      <div className="text-[15px] font-medium text-[#1f1b16]">
                         أحمد س.
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs text-amber-500 mt-0.5">
-                        <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />{" "}
-                        4.9 (120 رحلة)
+                      <div className="flex items-center gap-1.5 text-[13px] text-[#7b7266] font-normal tabular-nums">
+                        <Star
+                          className="h-3.5 w-3.5 text-[#5e554a]"
+                          strokeWidth={1.5}
+                        />
+                        <span className="text-[#1f1b16] font-medium">4.9</span>
+                        <span>(120 رحلة)</span>
                       </div>
                     </div>
                   </div>
-                  <div className="text-left">
-                    <div className="font-display text-lp-primary text-xl font-bold">
-                      450 ج
+                  <div className="text-end shrink-0">
+                    <div className="text-[20px] leading-none font-semibold text-[#1f1b16] tabular-nums">
+                      450{" "}
+                      <span className="text-[13px] font-normal text-[#5e554a]">
+                        ج.م
+                      </span>
                     </div>
                     <Link
                       to="/register"
-                      className="text-xs font-bold text-lp-secondary hover:underline"
+                      className="inline-block mt-1.5 text-[13px] font-medium text-[#c73b00] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d44100] rounded"
                     >
                       اختيار العرض
                     </Link>
                   </div>
                 </div>
-                {/* Bid 2 */}
-                <div className="flex items-center justify-between p-4 bg-lp-surface rounded-xl border border-lp-outline-variant/20">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-slate-200">
-                      <img
-                        className="w-full h-full rounded-full object-cover"
-                        alt="خلفية كابتن شحنة خالد"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuCqGoH069RarQnwTDzNuXb7mxZTZea_kv5G3oR_DpaqTjuDf74gWPYeY7gObgGcWBGn9STqMeSx1XLtiTdHR-agZNlZSz6-xBVhQ7ob7W3hDBMI3wqLykHfe4mVwpVhbK6TepRhioySQBO_y0lN4-br6LlL3t7xiNY4TuTfS7l_AImPYtCd1sGzMyQUnMjluS36qQqjXkzXUt7gYwaLSSg7VL-fWvLZbV9pT9SYINASXK3s1d0XSfI"
-                      />
+
+                {/* Bid 2 (Lowest Price) */}
+                <div className="flex items-center justify-between gap-4 p-4 bg-[#fdfaf6] rounded-[10px] border border-[#d44100]/35 hover:border-[#d44100]/60 transition-colors duration-150">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-full bg-[#efe9df] border border-[#1f1b16]/10 text-[#1f1b16] text-[13px] font-medium flex items-center justify-center shrink-0">
+                      خم
                     </div>
-                    <div>
-                      <div className="font-bold text-lp-on-surface">
-                        خالد م.
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[15px] font-medium text-[#1f1b16]">
+                          خالد م.
+                        </span>
+                        <span className="text-[12px] font-medium text-[#c73b00] bg-[#d44100]/10 px-2 py-0.5 rounded-[4px]">
+                          الأقل سعراً
+                        </span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs text-amber-500 mt-0.5">
-                        <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />{" "}
-                        4.7 (85 رحلة)
+                      <div className="flex items-center gap-1.5 text-[13px] text-[#7b7266] font-normal tabular-nums">
+                        <Star
+                          className="h-3.5 w-3.5 text-[#5e554a]"
+                          strokeWidth={1.5}
+                        />
+                        <span className="text-[#1f1b16] font-medium">4.7</span>
+                        <span>(85 رحلة)</span>
                       </div>
                     </div>
                   </div>
-                  <div className="text-left">
-                    <div className="font-display text-lp-primary text-xl font-bold">
-                      410 ج
+                  <div className="text-end shrink-0">
+                    <div className="text-[20px] leading-none font-semibold text-[#1f1b16] tabular-nums">
+                      410{" "}
+                      <span className="text-[13px] font-normal text-[#5e554a]">
+                        ج.م
+                      </span>
                     </div>
                     <Link
                       to="/register"
-                      className="text-xs font-bold text-lp-secondary hover:underline"
+                      className="inline-block mt-1.5 text-[13px] font-medium text-[#c73b00] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d44100] rounded"
                     >
                       اختيار العرض
                     </Link>
                   </div>
-                </div>
-              </div>
-            </div>
-            {/* Floating elements */}
-            <div className="absolute -bottom-6 -right-6 bg-white p-4 rounded-xl shadow-lg border border-lp-outline-variant/20 flex items-center gap-3 animate-bounce">
-              <div className="w-10 h-10 bg-lp-secondary rounded-full flex items-center justify-center text-white">
-                <Banknote className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-lp-on-surface">
-                  توفير 30%
-                </div>
-                <div className="text-[10px] text-lp-on-surface-variant font-medium">
-                  عن شركات الشحن التقليدية
                 </div>
               </div>
             </div>
@@ -316,7 +332,7 @@ export const LandingPage = () => {
         <div className="max-w-lp-container-max mx-auto px-lp-margin-mobile md:px-lp-margin-desktop">
           <div className="text-center mb-16">
             <h2 className="font-display-lg text-lp-display-lg-mobile mb-4 text-lp-on-surface text-xl font-bold">
-              لماذا يختار الآلاف شيلة ؟
+              لماذا يختار الآلاف شيلة؟
             </h2>
             <p className="text-lp-body-lg text-lp-on-surface-variant max-w-2xl mx-auto">
               نحن لا نقوم فقط بنقل الأشياء، نحن نعيد تعريف تجربة الخدمات
@@ -345,7 +361,7 @@ export const LandingPage = () => {
                 اختر الأفضل
               </h3>
               <p className="text-lp-on-surface-variant leading-relaxed">
-                اطلع على تقييمات الكابتن الحقيقية وصور مركباتهم قبل الموافقة.
+                اطلع على تقييمات الكباتن الحقيقية وصور مركباتهم قبل الموافقة.
               </p>
             </div>
             {/* Feature 3 */}
@@ -491,13 +507,13 @@ export const LandingPage = () => {
           <div className="order-2 md:order-1">
             <img
               className="rounded-2xl shadow-2xl w-full h-[450px] object-cover"
-              alt="كباتن شريك نقل شيلة"
+              alt="كابتن شريك نقل شيلة"
               src={cover2Image}
             />
           </div>
           <div className="order-1 md:order-2 space-y-8">
             <h2 className="font-display-lg text-lp-display-lg-mobile md:text-lp-display-lg text-white font-bold">
-              حول مركبتك إلى{" "}
+              حوّل مركبتك إلى{" "}
               <span className="text-lp-primary font-bold">مصدر دخل</span> حقيقي
             </h2>
             <div className="space-y-6">
@@ -546,7 +562,7 @@ export const LandingPage = () => {
               to="/register"
               className="inline-block bg-lp-primary text-white px-10 py-5 rounded-2xl font-headline-md hover:scale-105 transition-transform shadow-lg shadow-lp-secondary/20 font-bold"
             >
-              سجل ككابتن الآن
+              سجّل ككابتن الآن
             </Link>
           </div>
         </div>
@@ -564,7 +580,7 @@ export const LandingPage = () => {
               <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" />
             </summary>
             <div className="px-6 pb-6 text-lp-on-surface-variant text-sm font-medium leading-relaxed">
-              يتم السعر عبر نظام مزايدة حر؛ يقوم الكباتن بتقديم عروضهم بناءً على
+              يتم تحديد السعر عبر نظام مزايدة حر؛ يقوم الكباتن بتقديم عروضهم بناءً على
               تفاصيل شحنتك، ولك كامل الحرية في اختيار العرض الذي يناسب ميزانيتك.
             </div>
           </details>
@@ -595,8 +611,9 @@ export const LandingPage = () => {
               <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" />
             </summary>
             <div className="px-6 pb-6 text-lp-on-surface-variant text-sm font-medium leading-relaxed">
-              ndعم كافة وسائل الدفع الإلكتروني الحديثة (مدى، فيزا، ماستركارد،
-              Apple Pay) لضمان سهولة وأمان التعاملات.
+              ندعم كافة وسائل الدفع المتاحة (الدفع النقدي عند الاستلام، البطاقات
+              البنكية، المحافظ الإلكترونية، وإنستاباي) لضمان سهولة وأمان
+              التعاملات.
             </div>
           </details>
         </div>
