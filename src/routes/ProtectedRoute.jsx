@@ -12,7 +12,7 @@ export const ProtectedRoute = ({ children, allowedRoles }) => {
     // Redirect to verification if not verified
     const isVerified = user?.is_verified ?? user?.isVerified;
     if (isVerified === false) {
-        return <Navigate to="/verify-email" state={{ email: user?.email, role: role }} replace />
+        return <Navigate to="/verify-phone" state={{ phone_number: user?.phone_number || user?.phone, role: role }} replace />
     }
 
     if (allowedRoles && !allowedRoles.includes(role)) {

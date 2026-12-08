@@ -100,6 +100,7 @@ function App() {
                     <Route path="/" element={<PublicRoute><LandingPage /></PublicRoute>} />
                     <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
                     <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+                    <Route path="/verify-phone" element={<PublicRoute><VerifyEmailPage /></PublicRoute>} />
                     <Route path="/verify-email" element={<PublicRoute><VerifyEmailPage /></PublicRoute>} />
                     <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
                     <Route path="/unauthorized" element={<Unauthorized />} />

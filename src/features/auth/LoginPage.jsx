@@ -58,10 +58,12 @@ export const LoginPage = () => {
         toast.error("يجب تفعيل الحساب أولاً قبل تسجيل الدخول");
 
         setTimeout(() => {
-          navigate("/verify-email", {
+          navigate("/verify-phone", {
             state: {
-              email: apiData?.email || apiData?.user?.email,
-              phone: data.phone.trim(),
+              phone_number:
+                apiData?.phone_number ||
+                apiData?.user?.phone_number ||
+                data.phone.trim(),
               role: rawRole === "client" ? "customer" : rawRole,
             },
           });

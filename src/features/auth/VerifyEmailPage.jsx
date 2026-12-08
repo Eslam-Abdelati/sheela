@@ -19,10 +19,14 @@ export const VerifyEmailPage = () => {
   const location = useLocation();
   const { isAuthenticated, user } = useAuthStore();
 
-  const { email } = location.state || {};
+  const phoneNumber =
+    location.state?.phone_number ||
+    location.state?.phone ||
+    user?.phone_number ||
+    user?.phone;
 
   useEffect(() => {
-    if (!email) {
+    if (!phoneNumber) {
       navigate("/register");
     }
 
@@ -30,7 +34,7 @@ export const VerifyEmailPage = () => {
     if (isAuthenticated && user?.is_verified) {
       navigate("/");
     }
-  }, [email, navigate, isAuthenticated, user]);
+  }, [phoneNumber, navigate, isAuthenticated, user]);
 
   useEffect(() => {
     let interval = null;
@@ -88,9 +92,9 @@ export const VerifyEmailPage = () => {
 
     setIsLoading(true);
     try {
-      await authService.verifyEmail(email, otpValue);
+      await authService.verifyPhone(phoneNumber, otpValue);
       toast.success(
-        "تم تفعيل بريدك الإلكتروني بنجاح! يمكنك الآن تسجيل الدخول.",
+        "تم تفعيل رقم هاتفك بنجاح! يمكنك الآن تسجيل الدخول.",
       );
       setTimeout(() => {
         navigate("/login");
@@ -109,10 +113,10 @@ export const VerifyEmailPage = () => {
 
     setIsResending(true);
     try {
-      const data = await authService.resendVerificationCode(email);
+      const data = await authService.resendVerificationCode(phoneNumber);
       setTimer(59);
       toast.success(
-        data.message || "تم إعادة إرسال رمز التحقق إلي بريدك الإلكتروني بنجاح",
+        data.message || "تم إعادة إرسال رمز التحقق إلى رقم هاتفك بنجاح",
       );
     } catch (error) {
       toast.error(error.message || "فشل إعادة إرسال رمز التحقق");
@@ -136,12 +140,15 @@ export const VerifyEmailPage = () => {
         <div className="mt-2 mb-8 md:my-auto max-w-sm w-full mx-auto space-y-8">
           <div className="space-y-3 flex flex-col items-center justify-center">
             <h1 className="text-2xl font-semibold text-slate-900">
-              تأكيد البريد الإلكتروني
+              تأكيد رقم الهاتف
             </h1>
-            <p className="text-sm font-medium leading-relaxed">
-              أدخل الرمز المكون من 6 أرقام المرسل إلى: <br />
-              <span className="block font-semibold text-brand-primary mt-1">
-                {email}
+            <p className="text-sm font-medium leading-relaxed text-center">
+              أدخل الرمز المكون من 6 أرقام المرسل إلى رقم الهاتف: <br />
+              <span
+                className="block font-semibold text-brand-primary mt-1"
+                dir="ltr"
+              >
+                {phoneNumber}
               </span>
             </p>
           </div>

@@ -37,15 +37,15 @@ export const authService = {
     },
 
     /**
-     * Verify email with OTP code
-     * @param {string} email 
-     * @param {string|number} code 
+     * Verify phone number with OTP code
+     * @param {string} phone_number
+     * @param {string|number} code
      */
-    verifyEmail: async (email, code) => {
+    verifyPhone: async (phone_number, code) => {
         try {
-            const response = await axiosClient.post(API_ENDPOINTS.AUTH.VERIFY_EMAIL, {
-                email,
-                code: Number(code)
+            const response = await axiosClient.post(API_ENDPOINTS.AUTH.VERIFY_PHONE, {
+                phone_number,
+                code: String(code)
             });
             return response.data;
         } catch (error) {
@@ -90,7 +90,9 @@ export const authService = {
      */
     forgotPassword: async (phone_number) => {
         try {
-            const response = await axiosClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { phone_number });
+            const response = await axiosClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, {
+                phone_number: String(phone_number).trim()
+            });
             return response.data;
         } catch (error) {
             console.error('Forgot password error details:', error.response?.data || error.message);
@@ -108,8 +110,8 @@ export const authService = {
     verifyResetCode: async (phone_number, code) => {
         try {
             const response = await axiosClient.post(API_ENDPOINTS.AUTH.VERIFY_RESET_CODE, {
-                phone_number,
-                code: Number(code)
+                phone_number: String(phone_number).trim(),
+                code: String(code)
             });
             return response.data;
         } catch (error) {
@@ -203,12 +205,12 @@ export const authService = {
     },
 
     /**
-     * Resend verification code
-     * @param {string} email 
+     * Resend phone verification code
+     * @param {string} phone_number
      */
-    resendVerificationCode: async (email) => {
+    resendVerificationCode: async (phone_number) => {
         try {
-            const response = await axiosClient.post(API_ENDPOINTS.AUTH.RESEND_VERIFICATION_CODE, { email });
+            const response = await axiosClient.post(API_ENDPOINTS.AUTH.RESEND_VERIFICATION_CODE, { phone_number });
             return response.data;
         } catch (error) {
             console.error('Resend verification code error:', error);

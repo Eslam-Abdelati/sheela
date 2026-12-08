@@ -2,7 +2,7 @@ export const API_ENDPOINTS = {
     AUTH: {
         REGISTER: '/auth/register',
         LOGIN: '/auth/login',
-        VERIFY_EMAIL: '/auth/verify-email',
+        VERIFY_PHONE: '/auth/verify-phone',
         FORGOT_PASSWORD: '/auth/forgot-password',
         VERIFY_RESET_CODE: '/auth/verify-reset-code',
         RESET_PASSWORD: '/auth/reset-password',

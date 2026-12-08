@@ -9,9 +9,10 @@ import { toast } from "react-hot-toast";
 import { Loading } from "@/components/ui/Loading";
 
 export const ForgotPasswordPage = () => {
+  const OTP_LENGTH = 6;
   const [step, setStep] = useState(1); // 1: Phone, 2: OTP, 3: New Password
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [otp, setOtp] = useState("");
+  const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(""));
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -63,18 +64,54 @@ export const ForgotPasswordPage = () => {
     }
   };
 
+  const handleOtpChange = (element, index) => {
+    const val = element.value.replace(/\D/g, "");
+    if (element.value !== "" && !val) return;
+
+    setOtp((prev) => prev.map((d, idx) => (idx === index ? val : d)));
+    if (errors.otp) setErrors({});
+
+    if (element.nextSibling && val !== "") {
+      element.nextSibling.focus();
+    }
+  };
+
+  const handleOtpPaste = (e) => {
+    const pasted = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, OTP_LENGTH);
+    if (!pasted) return;
+    e.preventDefault();
+    const next = Array(OTP_LENGTH).fill("");
+    pasted.split("").forEach((d, i) => (next[i] = d));
+    setOtp(next);
+    if (errors.otp) setErrors({});
+    const inputs = e.currentTarget.parentElement.querySelectorAll("input");
+    inputs[Math.min(pasted.length, OTP_LENGTH) - 1]?.focus();
+  };
+
+  const handleOtpKeyDown = (e, index) => {
+    if (e.key === "Backspace") {
+      if (otp[index] === "" && e.target.previousSibling) {
+        e.target.previousSibling.focus();
+      }
+    }
+  };
+
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
+    const otpValue = otp.join("");
 
-    if (otp.length < 6) {
-      toast.error("يرجى إدخال الرمز كاملاً");
-      setErrors({ otp: "يرجى إدخال الرمز كاملاً" });
+    if (otpValue.length < OTP_LENGTH) {
+      toast.error("يرجى إدخال رمز التحقق كاملاً");
+      setErrors({ otp: "يرجى إدخال رمز التحقق كاملاً" });
       return;
     }
 
     setIsLoading(true);
     try {
-      const res = await authService.verifyResetCode(phoneNumber, otp);
+      const res = await authService.verifyResetCode(phoneNumber, otpValue);
       toast.success("تم التحقق من الرمز بنجاح");
 
       // Assuming res.data.id or res.id contains the userId
@@ -114,7 +151,6 @@ export const ForgotPasswordPage = () => {
 
     setIsLoading(true);
     try {
-      const code = otp.join("");
       await authService.resetPassword({
         userId: userId, // Using the stored userId
         password: newPassword,
@@ -210,40 +246,48 @@ export const ForgotPasswordPage = () => {
           )}
 
           {step === 2 && (
-            <div className="space-y-6">
+            <div className="space-y-8">
               <div className="space-y-3 flex flex-col items-center justify-center">
                 <h1 className="text-2xl font-semibold text-slate-900">
-                  تحقق من رقم هاتفك
+                  تأكيد رقم الهاتف
                 </h1>
-                <p className="text-sm font-medium text-center">
-                  أدخل الرمز المكون من 6 أرقام المرسل عبر الواتساب إلى <br />
-                  <span className="font-semibold text-brand-primary">
+                <p className="text-sm font-medium leading-relaxed text-center">
+                  أدخل الرمز المكون من 6 أرقام المرسل عبر الواتساب إلى: <br />
+                  <span
+                    className="block font-semibold text-brand-primary mt-1"
+                    dir="ltr"
+                  >
                     {phoneNumber}
                   </span>
                 </p>
               </div>
               <form onSubmit={handleVerifyOtp} className="space-y-6">
-                <div className="space-y-4">
-                  <div className="w-full" dir="ltr">
-                    <input
-                      type="text"
-                      maxLength="6"
-                      pattern="\d{6}"
-                      value={otp}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, "");
-                        setOtp(val);
-                        if (errors.otp) setErrors({});
-                      }}
-                      placeholder="------"
-                      className={cn(
-                        "block w-full text-center mt-1 text-2xl font-bold tracking-[1em] pl-[1em] rounded-xl border focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary py-3.5 transition-all bg-slate-50/50 hover:bg-slate-50",
-                        errors.otp ? "border-red-500" : "border-slate-200",
-                      )}
-                    />
+                <div className="space-y-2">
+                  <div className="grid grid-cols-6 gap-2 sm:gap-3 w-full" dir="ltr">
+                    {otp.map((data, index) => (
+                      <input
+                        key={index}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete={index === 0 ? "one-time-code" : "off"}
+                        maxLength="1"
+                        value={data}
+                        onChange={(e) => handleOtpChange(e.target, index)}
+                        onPaste={handleOtpPaste}
+                        onKeyDown={(e) => handleOtpKeyDown(e, index)}
+                        className={cn(
+                          "w-full h-12 sm:h-14 text-center text-lg sm:text-xl font-black rounded-xl border focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary transition-all bg-slate-50/50 hover:bg-slate-50",
+                          errors.otp
+                            ? "border-red-500"
+                            : data
+                              ? "border-brand-primary bg-orange-50/10 text-brand-primary font-black"
+                              : "border-slate-200",
+                        )}
+                      />
+                    ))}
                   </div>
                   {errors.otp && (
-                    <span className="text-xs text-red-500 mt-1 block font-semibold">
+                    <span className="text-xs text-red-500 mt-1 block font-semibold text-center">
                       {errors.otp}
                     </span>
                   )}
@@ -257,24 +301,25 @@ export const ForgotPasswordPage = () => {
                     {isLoading ? (
                       <Loading minimal={true} className="text-white mx-auto" />
                     ) : (
-                      "تأكيد الرمز"
+                      <span>تأكيد الرمز</span>
                     )}
                   </Button>
-                  <button
-                    type="button"
-                    disabled={timer > 0 || isLoading}
-                    onClick={handleResendCode}
-                    className={cn(
-                      "text-xs font-bold block mx-auto transition-colors cursor-pointer",
-                      timer > 0 || isLoading
-                        ? "text-slate-400"
-                        : "text-brand-primary hover:underline",
+                  <div className="text-center pt-2">
+                    {timer > 0 ? (
+                      <p className="text-xs text-slate-900 font-semibold">
+                        إعادة إرسال الرمز خلال {timer} ثانية
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleResendCode}
+                        disabled={isLoading}
+                        className="text-sm font-semibold text-brand-primary hover:underline transition-all cursor-pointer"
+                      >
+                        إعادة إرسال الرمز
+                      </button>
                     )}
-                  >
-                    {timer > 0
-                      ? `إعادة الإرسال خلال ${timer} ثانية`
-                      : "إرسال مرة أخرى"}
-                  </button>
+                  </div>
                 </div>
               </form>
             </div>

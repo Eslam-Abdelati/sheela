@@ -640,13 +640,13 @@ export const RegisterPage = () => {
       const successMsg =
         selectedRole === "driver"
           ? "تم التسجيل بنجاح 🙌 حسابك قيد المراجعة وسيتم تفعيله خلال 24 ساعة من قبل الإدارة."
-          : "تم إنشاء الحساب بنجاح! يرجى التحقق من بريدك الإلكتروني لتفعيل الحساب.";
+          : "تم إنشاء الحساب بنجاح! يرجى التحقق من رقم هاتفك لتفعيل الحساب.";
 
       toast.success(successMsg, { id: "register" });
       setTimeout(() => {
-        navigate("/verify-email", {
+        navigate("/verify-phone", {
           state: {
-            email: data.email,
+            phone_number: data.phone,
             role: selectedRole,
           },
         });
