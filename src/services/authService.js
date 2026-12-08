@@ -2,9 +2,6 @@ import axiosClient from '../api/axiosClient';
 import { API_ENDPOINTS } from '../api/endpoints';
 import Cookies from 'js-cookie';
 
-// ngrok backend for local testing, routed through the Vite dev proxy (/ngrok-api) to avoid CORS
-const NGROK_CONFIG = { baseURL: '/ngrok-api' };
-
 export const authService = {
     /**
      * Upload user image
@@ -93,15 +90,7 @@ export const authService = {
      */
     forgotPassword: async (phone_number) => {
         try {
-            // الكود الأصلي:
-            // const response = await axiosClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { phone_number });
-            
-            // رابط ngrok للتجربة المحلية:
-            const response = await axiosClient.post(
-                '/auth/forgot-password',
-                { phone_number },
-                NGROK_CONFIG
-            );
+            const response = await axiosClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { phone_number });
             return response.data;
         } catch (error) {
             console.error('Forgot password error details:', error.response?.data || error.message);
@@ -118,21 +107,10 @@ export const authService = {
      */
     verifyResetCode: async (phone_number, code) => {
         try {
-            // الكود الأصلي:
-            // const response = await axiosClient.post(API_ENDPOINTS.AUTH.VERIFY_RESET_CODE, {
-            //     phone_number,
-            //     code: Number(code)
-            // });
-
-            // رابط ngrok للتجربة المحلية:
-            const response = await axiosClient.post(
-                '/auth/verify-reset-code',
-                {
-                    phone_number,
-                    code: Number(code)
-                },
-                NGROK_CONFIG
-            );
+            const response = await axiosClient.post(API_ENDPOINTS.AUTH.VERIFY_RESET_CODE, {
+                phone_number,
+                code: Number(code)
+            });
             return response.data;
         } catch (error) {
             console.error('Verify reset code error details:', error.response?.data || error.message);
@@ -148,23 +126,11 @@ export const authService = {
      */
     resetPassword: async (resetData) => {
         try {
-            // الكود الأصلي:
-            // const response = await axiosClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
-            //     userId: Number(resetData.userId),
-            //     password: resetData.password,
-            //     confirm_password: resetData.confirm_password
-            // });
-
-            // رابط ngrok للتجربة المحلية:
-            const response = await axiosClient.post(
-                '/auth/reset-password',
-                {
-                    userId: Number(resetData.userId),
-                    password: resetData.password,
-                    confirm_password: resetData.confirm_password
-                },
-                NGROK_CONFIG
-            );
+            const response = await axiosClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
+                userId: Number(resetData.userId),
+                password: resetData.password,
+                confirm_password: resetData.confirm_password
+            });
             return response.data;
         } catch (error) {
             console.error('Reset password error details:', error.response?.data || error.message);

@@ -1,10 +1,8 @@
 import axios from "axios";
 import Cookies from "js-cookie";
 
-// في بيئة التطوير نستخدم الرابط المباشر من .env
-// وفي الإنتاج (Netlify) نستخدم /api الذي يتم تحويله عبر _redirects لتجنب الـ CORS
-const isDevelopment = import.meta.env.MODE === 'development';
-const rawApiUrl = import.meta.env.VITE_API_URL || '/api';
+// الرابط الأساسي الثابت للباك اند من ملف .env
+const rawApiUrl = import.meta.env.VITE_API_URL || '';
 const API_BASE_URL = rawApiUrl.endsWith('/') ? rawApiUrl.slice(0, -1) : rawApiUrl;
 
 const axiosClient = axios.create({
@@ -24,12 +22,9 @@ axiosClient.interceptors.request.use((config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
-  // تجاوز صفحة ngrok
-  if (!isDevelopment) {
+  // تجاوز صفحة تحذير ngrok إذا كان الرابط في .env هو رابط ngrok
+  if (API_BASE_URL && API_BASE_URL.includes('ngrok')) {
     config.headers['ngrok-skip-browser-warning'] = 'true';
-  } else if (API_BASE_URL && API_BASE_URL.includes('ngrok')) {
-    config.params = config.params || {};
-    config.params['ngrok-skip-browser-warning'] = 'true';
   }
 
   return config;
