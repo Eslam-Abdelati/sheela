@@ -928,7 +928,7 @@ export const RegisterPage = () => {
                         {isLoading ? (
                           <div className="flex items-center justify-center gap-2">
                             <div className="h-5 w-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />
-                            <span>جاري التوثيق...</span>
+                            <span>جاري التسجيل...</span>
                           </div>
                         ) : (
                           <>
