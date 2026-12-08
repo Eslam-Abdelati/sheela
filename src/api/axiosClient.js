@@ -2,7 +2,8 @@ import axios from "axios";
 import Cookies from "js-cookie";
 
 // الرابط الأساسي الثابت للباك اند من ملف .env
-const rawApiUrl = import.meta.env.VITE_API_URL || '';
+// لو المتغير مش موجود (مثلاً على Vercel)، نستخدم /api الذي يحوله vercel.json للباك اند
+const rawApiUrl = import.meta.env.VITE_API_URL || '/api';
 const API_BASE_URL = rawApiUrl.endsWith('/') ? rawApiUrl.slice(0, -1) : rawApiUrl;
 
 const axiosClient = axios.create({
