@@ -7,7 +7,7 @@ import { LogoDefault ,logoWhite } from "../assets/logos";
 // 💡 إعدادات الشعارات (يمكنك تغييرها بسهولة من هنا)
 // 💡 Logo Configurations (You can easily customize them here)
 // ==========================================
-export const BRAND_NAME = "شيلة";
+export const BRAND_NAME = "شحنتي";
 
 export const LOGO_SOURCES = {
   default: LogoDefault, // الشعار الافتراضي الملون (logo.svg)
@@ -30,7 +30,7 @@ export function LogoIconOnly({
     return (
       <img
         src={src}
-        alt="Sheela Icon"
+        alt="Shuhnety Icon"
         className={cn("object-contain w-full h-full", className)}
       />
     );

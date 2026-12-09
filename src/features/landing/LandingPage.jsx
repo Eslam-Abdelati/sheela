@@ -181,7 +181,7 @@ export const LandingPage = () => {
               القوة في يدك... تحكم في ميزانيتك
             </h2>
             <p className="font-body-lg text-lp-on-surface-variant leading-relaxed">
-              لا أسعار ثابتة مفروضة عليك. في شيلة، يتنافس الكباتن للفوز بطلبك،
+              لا أسعار ثابتة مفروضة عليك. في شحنتي، يتنافس الكباتن للفوز بطلبك،
               مما يضمن لك الحصول على أقل سعر متاح في السوق مع أعلى جودة خدمة.
             </p>
             <ul className="space-y-4">
@@ -332,7 +332,7 @@ export const LandingPage = () => {
         <div className="max-w-lp-container-max mx-auto px-lp-margin-mobile md:px-lp-margin-desktop">
           <div className="text-center mb-16">
             <h2 className="font-display-lg text-lp-display-lg-mobile mb-4 text-lp-on-surface text-xl font-bold">
-              لماذا يختار الآلاف شيلة؟
+              لماذا يختار الآلاف شحنتي؟
             </h2>
             <p className="text-lp-body-lg text-lp-on-surface-variant max-w-2xl mx-auto">
               نحن لا نقوم فقط بنقل الأشياء، نحن نعيد تعريف تجربة الخدمات
@@ -420,7 +420,7 @@ export const LandingPage = () => {
       <section className="py-lp-stack-md md:py-lp-stack-lg bg-lp-background">
         <div className="max-w-lp-container-max mx-auto px-lp-margin-mobile md:px-lp-margin-desktop">
           <h2 className="font-display-lg text-lp-display-lg-mobile text-center mb-16 text-lp-on-surface text-xl font-bold">
-            لماذا تختلف شيلة عن غيرها؟
+            لماذا تختلف شحنتي عن غيرها؟
           </h2>
           <div className="overflow-hidden rounded-2xl border border-lp-outline-variant/30 shadow-sm">
             <table className="w-full border-collapse">
@@ -433,7 +433,7 @@ export const LandingPage = () => {
                     الشركات التقليدية
                   </th>
                   <th className="p-6 text-center font-headline-md border-b border-lp-outline-variant/30 text-lp-primary bg-lp-primary/5">
-                    منصة شيلة
+                    منصة شحنتي
                   </th>
                 </tr>
               </thead>
@@ -507,7 +507,7 @@ export const LandingPage = () => {
           <div className="order-2 md:order-1">
             <img
               className="rounded-2xl shadow-2xl w-full h-[450px] object-cover"
-              alt="كابتن شريك نقل شيلة"
+              alt="كابتن شريك نقل شحنتي"
               src={cover2Image}
             />
           </div>
@@ -629,7 +629,7 @@ export const LandingPage = () => {
                 ابدأ أول شحنة الآن
               </h2>
               <p className="text-lp-body-lg opacity-90 max-w-xl mx-auto">
-                انضم إلى آلاف المستخدمين الذين يوفرون وقتهم ومالهم مع شيلة
+                انضم إلى آلاف المستخدمين الذين يوفرون وقتهم ومالهم مع شحنتي
                 يومياً.
               </p>
               <Link

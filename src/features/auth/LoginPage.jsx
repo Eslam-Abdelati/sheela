@@ -208,7 +208,7 @@ export const LoginPage = () => {
 
         {/* Footer Copyright */}
         <div className="mt-auto pt-8 text-center text-[11px] text-slate-900 font-semibold">
-          © {new Date().getFullYear()} جميع الحقوق محفوظة لمنصة شيلة
+          © {new Date().getFullYear()} جميع الحقوق محفوظة لمنصة شحنتي
         </div>
       </div>
 
@@ -218,7 +218,7 @@ export const LoginPage = () => {
           aria-hidden="true"
           className="object-cover w-full h-full opacity-70 select-none pointer-events-none"
           src={coverImage}
-          alt="Sheela Logistics split screen image"
+          alt="Shuhnety Logistics split screen image"
         />
         {/* Overlays */}
         <div className="absolute inset-0 bg-gradient-to-tr from-brand-secondary/80 to-slate-900/50 mix-blend-multiply"></div>
@@ -230,7 +230,7 @@ export const LoginPage = () => {
             طريقك الأسرع لتوصيل شحناتك بأمان وثقة
           </h2>
           <p className="text-slate-200/80 max-w-sm leading-relaxed">
-            منصة شيلة توفر لك البيئة الرقمية الأكثر كفاءة للتفاوض المباشر وتتبع
+            منصة شحنتي توفر لك البيئة الرقمية الأكثر كفاءة للتفاوض المباشر وتتبع
             شحنتك لحظة بلحظة.
           </p>
         </div>

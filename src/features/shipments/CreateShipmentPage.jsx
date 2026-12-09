@@ -1,31 +1,20 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
-    Box,
-    MapPin,
-    Truck,
-    ShieldCheck,
+    Check,
     ChevronLeft,
     ChevronRight,
+    ImagePlus,
     Info,
-    CheckCircle2,
+    Loader2,
+    Lock,
     Package,
-    Weight,
-    Maximize,
-    ArrowLeftRight,
-    User,
     Phone,
-    FileText,
+    Trash2,
     Upload,
-    Camera,
-    Plus,
-    X,
-    Loader2
+    User,
+    Weight
 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useEffect } from 'react'
-import { Button } from '@/components/ui/Button'
-import { Card, CardContent } from '@/components/ui/Card'
-import { Input } from '@/components/ui/Input'
 import { toast } from 'react-hot-toast'
 import { cn } from '@/utils/cn'
 import { useShipmentStore } from '@/store/useShipmentStore'
@@ -37,20 +26,30 @@ import { API_BASE_URL } from '@/api/axiosClient'
 import { GOODS_TYPES, getGoodsTypeLabel } from '@/utils/shipmentUtils'
 import { Loading } from '@/components/ui/Loading'
 
-// const steps = ['تفاصيل المنتج', 'المسار', 'المراجعة']
-const steps = ['بيانات الشحنة', 'مراجعة وتأكيد']
-const IS_PRICING_ENABLED = false; // قم بتغيير هذه القيمة إلى true لتفعيل التنسيق الأخير
+const steps = [
+    { title: 'تفاصيل البضاعة', hint: 'النوع والوزن والوصف' },
+    { title: 'المسار والتواصل', hint: 'من أين وإلى أين' },
+    { title: 'المراجعة والنشر', hint: 'تأكيد البيانات' }
+]
 
+const NEW_VALLEY = 'الوادي الجديد'
 
 const governorates = [
     'الوادي الجديد', 'القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'البحر الأحمر', 'البحيرة', 'الفيوم', 'الغربية', 'الإسماعيلية', 'المنوفية', 'القليوبية', 'الأقصر', 'قنا', 'شمال سيناء', 'بورسعيد', 'سوهاج', 'جنوب سيناء', 'السويس', 'الشرقية', 'بني سويف', 'أسيوط', 'المنيا', 'دمياط', 'كفر الشيخ', 'مطروح', 'أسوان'
 ]
 
+// Shared field styles, kept in one place so every control matches
+const fieldBase =
+    'w-full rounded-lg border bg-white text-sm text-zinc-900 placeholder:text-zinc-400 outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 dark:bg-zinc-900 dark:text-zinc-100'
+const fieldBorder = (hasError) =>
+    hasError ? 'border-red-500 focus:border-red-500 focus:ring-red-500/15' : 'border-zinc-200 dark:border-white/10'
+
 export const CreateShipmentPage = () => {
     const { id: editId } = useParams()
     const isEditMode = !!editId
 
-    const { shipments, addShipment, updateShipment } = useShipmentStore()
+    const { addShipment, updateShipment } = useShipmentStore()
+    // eslint-disable-next-line no-unused-vars
     const addNotification = useNotificationStore((state) => state.addNotification)
     const [step, setStep] = useState(1)
     const [formData, setFormData] = useState({
@@ -60,10 +59,10 @@ export const CreateShipmentPage = () => {
         description: '',
         additionalNotes: '',
         shipmentImage: '',
-        pickupGovernorate: 'الوادي الجديد',
+        pickupGovernorate: NEW_VALLEY,
         pickupCity: '',
         pickupAddress: '',
-        destinationGovernorate: 'الوادي الجديد',
+        destinationGovernorate: NEW_VALLEY,
         destinationCity: '',
         destinationAddress: '',
         recipientOrSenderName: '',
@@ -102,8 +101,6 @@ export const CreateShipmentPage = () => {
                 if (fetchedShipment) {
                     // منع التعديل إذا كانت الحالة ليست معلقة
                     if (!['pending', 'waiting_for_offers', 'في انتظار العروض', 'عروض رهن المراجعة'].includes(fetchedShipment.status)) {
-                        // note: fetchedShipment.status might be mapped/translated
-                        // We check both raw and mapped if possible or just be safe
                         const isPending = ['pending', 'في انتظار العروض', 'عروض رهن المراجعة'].some(s =>
                             fetchedShipment.status?.toLowerCase().includes(s.toLowerCase()) ||
                             fetchedShipment.status === s
@@ -127,7 +124,7 @@ export const CreateShipmentPage = () => {
                         description: fetchedShipment.description || '',
                         additionalNotes: fetchedShipment.note || fetchedShipment.additionalNotes || '',
                         shipmentImage: fetchedShipment.shipment_image || fetchedShipment.shipmentImage || '',
-                        pickupGovernorate: fetchedShipment.pickupGovernorate || 'الوادي الجديد',
+                        pickupGovernorate: fetchedShipment.pickupGovernorate || NEW_VALLEY,
                         pickupCity: fetchedShipment.pickupCity || '',
                         pickupAddress: fetchedShipment.pickupAddressDetails || fetchedShipment.pickupAddress || '',
                         destinationGovernorate: fetchedShipment.destinationGovernorate || 'القاهرة',
@@ -155,28 +152,34 @@ export const CreateShipmentPage = () => {
         fetchShipment()
     }, [isEditMode, editId, navigate])
 
+    const collectGoodsErrors = (target) => {
+        if (!formData.goodsType) target.goodsType = 'نوع الشحنة مطلوب'
+        if (formData.goodsType === 'other' && !formData.otherGoodsType) target.otherGoodsType = 'برجاء تحديد نوع الشحنة'
+        if (!formData.weight) target.weight = 'الوزن مطلوب'
+        if (!formData.description) target.description = 'وصف الشحنة مطلوب'
+    }
+
+    const collectRouteErrors = (target) => {
+        if (!formData.pickupCity) target.pickupCity = 'المدينة مطلوبة'
+        if (!formData.pickupAddress) target.pickupAddress = 'العنوان التفصيلي مطلوب'
+        if (!formData.destinationCity) target.destinationCity = 'المدينة مطلوبة'
+        if (!formData.destinationAddress) target.destinationAddress = 'العنوان التفصيلي مطلوب'
+
+        if (!formData.creatorRole) target.creatorRole = 'برجاء تحديد دورك أولاً'
+        if (formData.creatorRole) {
+            if (!formData.recipientOrSenderName) target.recipientOrSenderName = formData.creatorRole === 'SENDER' ? 'اسم المستلم مطلوب' : 'اسم المرسل مطلوب'
+            if (!formData.recipientOrSenderPhone) target.recipientOrSenderPhone = formData.creatorRole === 'SENDER' ? 'رقم هاتف المستلم مطلوب' : 'رقم هاتف المرسل مطلوب'
+            else if (!/^01[0125]\d{8}$/.test(formData.recipientOrSenderPhone)) target.recipientOrSenderPhone = 'رقم هاتف مصري غير صالح'
+        }
+    }
+
     const validateStep = (currentStep) => {
         const newErrors = {}
-        if (currentStep === 1) {
-            // تفاصيل المنتج
-            if (!formData.goodsType) newErrors.goodsType = 'نوع الشحنة مطلوب'
-            if (formData.goodsType === 'other' && !formData.otherGoodsType) newErrors.otherGoodsType = 'برجاء تحديد نوع الشحنة'
-            if (!formData.weight) newErrors.weight = 'الوزن مطلوب'
-            if (!formData.description) newErrors.description = 'وصف الشحنة مطلوب'
-
-            // المسار والعناوين
-            if (!formData.pickupCity) newErrors.pickupCity = 'المدينة مطلوبة'
-            if (!formData.pickupAddress) newErrors.pickupAddress = 'العنوان التفصيلي مطلوب'
-            if (!formData.destinationCity) newErrors.destinationCity = 'المدينة مطلوبة'
-            if (!formData.destinationAddress) newErrors.destinationAddress = 'العنوان التفصيلي مطلوب'
-
-            // بيانات التواصل
-            if (!formData.creatorRole) newErrors.creatorRole = 'برجاء تحديد دورك أولاً'
-            if (formData.creatorRole) {
-                if (!formData.recipientOrSenderName) newErrors.recipientOrSenderName = formData.creatorRole === 'SENDER' ? 'اسم المستلم مطلوب' : 'اسم المرسل مطلوب'
-                if (!formData.recipientOrSenderPhone) newErrors.recipientOrSenderPhone = formData.creatorRole === 'SENDER' ? 'رقم هاتف المستلم مطلوب' : 'رقم هاتف المرسل مطلوب'
-                else if (!/^01[0125]\d{8}$/.test(formData.recipientOrSenderPhone)) newErrors.recipientOrSenderPhone = 'رقم هاتف مصري غير صالح'
-            }
+        if (currentStep === 1) collectGoodsErrors(newErrors)
+        if (currentStep === 2) collectRouteErrors(newErrors)
+        if (currentStep === 3) {
+            collectGoodsErrors(newErrors)
+            collectRouteErrors(newErrors)
         }
 
         setErrors(newErrors)
@@ -201,12 +204,12 @@ export const CreateShipmentPage = () => {
 
             // تطبيق قوانين المسارات
             if (field === 'pickupGovernorate') {
-                if (value !== 'الوادي الجديد') {
-                    newData.destinationGovernorate = 'الوادي الجديد';
+                if (value !== NEW_VALLEY) {
+                    newData.destinationGovernorate = NEW_VALLEY;
                 }
             } else if (field === 'destinationGovernorate') {
-                if (prev.pickupGovernorate !== 'الوادي الجديد' && value !== 'الوادي الجديد') {
-                    newData.destinationGovernorate = 'الوادي الجديد';
+                if (prev.pickupGovernorate !== NEW_VALLEY && value !== NEW_VALLEY) {
+                    newData.destinationGovernorate = NEW_VALLEY;
                 }
             }
 
@@ -215,6 +218,10 @@ export const CreateShipmentPage = () => {
         if (errors[field]) {
             setErrors(prev => ({ ...prev, [field]: null }))
         }
+    }
+
+    const handleDimensionChange = (key, value) => {
+        setFormData(prev => ({ ...prev, dimensions: { ...prev.dimensions, [key]: value } }))
     }
 
     const { user } = useAuthStore()
@@ -242,14 +249,13 @@ export const CreateShipmentPage = () => {
         };
 
         setIsUploading(true);
-        const formData = new FormData();
-        formData.append('key', 'shipment_image');
-        formData.append('prefix', 'shipment');
-        formData.append('file', file); // Use the original file object
+        const uploadData = new FormData();
+        uploadData.append('key', 'shipment_image');
+        uploadData.append('prefix', 'shipment');
+        uploadData.append('file', file);
 
         try {
-            const res = await authService.uploadImage(formData);
-            console.log('Image Upload Response:', res);
+            const res = await authService.uploadImage(uploadData);
 
             let extractedUrl = findStr(res);
             if (extractedUrl && typeof extractedUrl === 'string') {
@@ -267,6 +273,8 @@ export const CreateShipmentPage = () => {
         }
     };
 
+    const openImagePicker = () => document.getElementById('shipment-image-input')?.click()
+
     const handlePublish = async () => {
         if (isSubmitting) return
         setWasNextAttempted(true)
@@ -278,9 +286,7 @@ export const CreateShipmentPage = () => {
         const loadingToast = toast.loading('جاري نشر شحنتك...')
         setIsSubmitting(true)
         try {
-            // Diagnostic: use a default placeholder if no image exists to see if it bypasses the error
             let shipmentImageUrl = formData.shipmentImage?.trim() || null;
-            // If empty, set to null (User requested optional image)
             if (!shipmentImageUrl) {
                 shipmentImageUrl = null;
             } else if (!shipmentImageUrl.startsWith('http')) {
@@ -294,7 +300,6 @@ export const CreateShipmentPage = () => {
             }
 
             // Fallback for strict backend validation that requires a valid URL starting with http
-            // even if the user didn't upload an image.
             const NO_IMAGE_URL = "https://placehold.co/1x1/transparent/transparent.png";
 
             const apiPayload = {
@@ -315,12 +320,9 @@ export const CreateShipmentPage = () => {
                 creatorRole: formData.creatorRole
             }
 
-            // Dimensions: ensure they are sent as numbers or excluded if 0
             if (formData.dimensions.width && parseFloat(formData.dimensions.width) > 0) apiPayload.width = parseFloat(formData.dimensions.width);
             if (formData.dimensions.height && parseFloat(formData.dimensions.height) > 0) apiPayload.height = parseFloat(formData.dimensions.height);
             if (formData.dimensions.length && parseFloat(formData.dimensions.length) > 0) apiPayload.length = parseFloat(formData.dimensions.length);
-
-            console.log('Diagnostic Payload (with placeholder image):', apiPayload);
 
             if (isEditMode) {
                 await shipmentService.updateShipment(editId, apiPayload)
@@ -356,520 +358,605 @@ export const CreateShipmentPage = () => {
         return <Loading text="جاري تحضير بيانات الشحنة..." />
     }
 
-    return (
-        <div className="max-w-4xl mx-auto">
-            <div className="mb-8">
-                <h1 className="text-xl sm:text-2xl lg:text-3xl xl:text-[24px] font-black text-[#1c1919] dark:text-white mb-2 tracking-tight">
-                    {isEditMode ? `تعديل شحنة: ${displayId}` : 'إنشاء شحنة جديدة'}
-                </h1>
-                <p className="text-sm sm:text-base lg:text-md text-[#57534d] dark:text-slate-400 font-bold mb-6">
-                    {isEditMode ? 'يمكنك تعديل تفاصيل شحنتك قبل قبول أي عرض' : 'يرجى إدخال كافة بيانات الشحنة بدقة ليتمكن الكباتن من تقديم أفضل العروض'}
-                </p>
-                
-                <div className="bg-brand-primary/5 border border-brand-primary/10 p-5 rounded-[2rem] flex items-start gap-4">
-                    <div className="h-10 w-10 bg-brand-primary/10 rounded-2xl flex items-center justify-center shrink-0">
-                        <Info className="h-5 w-5 text-brand-primary" />
-                    </div>
-                    <div className="space-y-1">
-                        <h5 className="font-black text-brand-primary text-sm">سياسة الشحن للمنصة</h5>
-                        <p className="text-xs font-bold text-slate-500 leading-relaxed">
-                            منصتنا متخصصة في دعم محافظة الوادي الجديد. يجب أن تكون نقطة الانطلاق أو نقطة الوصول هي "الوادي الجديد".
-                        </p>
-                    </div>
-                </div>
-            </div>
+    const showErr = (key) => (wasNextAttempted && errors[key]) || null
+    const isSender = formData.creatorRole === 'SENDER'
+    const counterpartLabel = isSender ? 'المستلم' : 'المرسل'
+    const hasDimensions = formData.dimensions.width || formData.dimensions.length || formData.dimensions.height
 
-            <Card className="mt-6 border-slate-100/50 shadow-sm rounded-[2.5rem] overflow-hidden">
-                <CardContent className="p-8">
+    return (
+        <div className="mx-auto max-w-3xl pb-12">
+            <header className="mb-8">
+                <h1 className="text-2xl font-semibold leading-snug text-brand-secondary dark:text-white">
+                    {isEditMode ? <>تعديل الشحنة <bdi className="tabular-nums text-zinc-500">{displayId}</bdi></> : 'شحنة جديدة'}
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    {isEditMode
+                        ? 'يمكنك تعديل بيانات الشحنة طالما لم تقبل أي عرض بعد'
+                        : 'أدخل بيانات الشحنة بدقة ليقدّم الكباتن عروض أسعار مناسبة'}
+                </p>
+            </header>
+
+            <Stepper current={step} />
+
+            <section className="mt-6 overflow-hidden rounded-2xl border border-zinc-900/[0.08] bg-white dark:border-white/10 dark:bg-zinc-900">
+                <div key={step} className="animate-in fade-in duration-200 p-6 sm:p-8">
                     {step === 1 && (
-                        <div className="space-y-8 animate-in fade-in slide-in-from-left-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <label className="block text-sm font-bold text-slate-700 pr-1">نوع الشحنة <span className="text-rose-500">*</span></label>
+                        <div className="space-y-8">
+                            <StepHeading
+                                title="تفاصيل البضاعة"
+                                description="نوع البضاعة ووزنها يساعدان الكباتن على اختيار المركبة المناسبة وتسعير الرحلة"
+                            />
+
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                                <Field label="نوع البضاعة" error={showErr('goodsType')}>
                                     <select
                                         value={formData.goodsType}
                                         onChange={(e) => handleChange('goodsType', e.target.value)}
-                                        className={cn(
-                                            "w-full bg-white border rounded-xl px-4 py-3 text-sm focus:border-brand-primary outline-none transition-all",
-                                            errors.goodsType && wasNextAttempted ? "border-red-500" : "border-slate-100"
-                                        )}
+                                        className={cn(fieldBase, fieldBorder(showErr('goodsType')), 'h-11 cursor-pointer px-3')}
                                     >
                                         {GOODS_TYPES.map(type => (
                                             <option key={type.value} value={type.value}>{type.label}</option>
                                         ))}
                                     </select>
-                                    {errors.goodsType && wasNextAttempted && <p className="text-xs text-red-500 font-bold pr-1">{errors.goodsType}</p>}
-                                </div>
-                                {formData.goodsType === 'other' && (
-                                    <FormInput
-                                        label="حدد نوع الشحنة"
-                                        required
-                                        placeholder="مثال: أعشاب طبية، قطع غيار..."
-                                        icon={Package}
-                                        value={formData.otherGoodsType}
-                                        onChange={(e) => handleChange('otherGoodsType', e.target.value)}
-                                    />
-                                )}
+                                </Field>
+
                                 <FormInput
-                                    label="الوزن الإجمالي (كجم)"
-                                    required
+                                    label="الوزن الإجمالي"
                                     type="number"
-                                    placeholder="مثال: 450"
+                                    inputMode="decimal"
+                                    placeholder="450"
                                     icon={Weight}
+                                    suffix="كجم"
                                     value={formData.weight}
                                     onChange={(e) => handleChange('weight', e.target.value)}
-                                    error={errors.weight}
-                                    wasNextAttempted={wasNextAttempted}
+                                    error={showErr('weight')}
                                 />
+
+                                {formData.goodsType === 'other' && (
+                                    <FormInput
+                                        label="حدد نوع البضاعة"
+                                        placeholder="مثال: أعشاب طبية، قطع غيار"
+                                        icon={Package}
+                                        className="md:col-span-2"
+                                        value={formData.otherGoodsType}
+                                        onChange={(e) => handleChange('otherGoodsType', e.target.value)}
+                                        error={showErr('otherGoodsType')}
+                                    />
+                                )}
                             </div>
 
-                            <div className="grid grid-cols-3 gap-4">
-                                <FormInput
-                                    label="العرض (سم) اختياري"
-                                    type="number"
-                                    icon={Maximize}
-                                    value={formData.dimensions.width}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, dimensions: { ...prev.dimensions, width: e.target.value } }))}
-                                    error={errors.width}
-                                    wasNextAttempted={wasNextAttempted}
-                                />
-                                <FormInput
-                                    label="الطول (سم) اختياري"
-                                    type="number"
-                                    icon={Maximize}
-                                    value={formData.dimensions.length}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, dimensions: { ...prev.dimensions, length: e.target.value } }))}
-                                    error={errors.length}
-                                    wasNextAttempted={wasNextAttempted}
-                                />
-                                <FormInput
-                                    label="الارتفاع (سم) اختياري"
-                                    type="number"
-                                    icon={Maximize}
-                                    value={formData.dimensions.height}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, dimensions: { ...prev.dimensions, height: e.target.value } }))}
-                                    error={errors.height}
-                                    wasNextAttempted={wasNextAttempted}
-                                />
-                            </div>
+                            <fieldset className="space-y-3">
+                                <legend className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                    الأبعاد <span className="font-normal text-zinc-400">(اختياري)</span>
+                                </legend>
+                                <div className="grid grid-cols-3 gap-3">
+                                    <FormInput
+                                        aria-label="الطول بالسنتيمتر"
+                                        placeholder="الطول"
+                                        type="number"
+                                        inputMode="decimal"
+                                        suffix="سم"
+                                        value={formData.dimensions.length}
+                                        onChange={(e) => handleDimensionChange('length', e.target.value)}
+                                    />
+                                    <FormInput
+                                        aria-label="العرض بالسنتيمتر"
+                                        placeholder="العرض"
+                                        type="number"
+                                        inputMode="decimal"
+                                        suffix="سم"
+                                        value={formData.dimensions.width}
+                                        onChange={(e) => handleDimensionChange('width', e.target.value)}
+                                    />
+                                    <FormInput
+                                        aria-label="الارتفاع بالسنتيمتر"
+                                        placeholder="الارتفاع"
+                                        type="number"
+                                        inputMode="decimal"
+                                        suffix="سم"
+                                        value={formData.dimensions.height}
+                                        onChange={(e) => handleDimensionChange('height', e.target.value)}
+                                    />
+                                </div>
+                            </fieldset>
 
-                            <div className="space-y-2">
-                                <label className="block text-sm font-bold text-slate-700 pr-1">وصف الشحنة <span className="text-rose-500">*</span></label>
+                            <Field label="وصف البضاعة" error={showErr('description')}>
                                 <textarea
                                     value={formData.description}
                                     onChange={(e) => handleChange('description', e.target.value)}
-                                    className={cn(
-                                        "w-full bg-white border rounded-xl px-4 py-3 text-sm focus:border-brand-primary outline-none transition-all h-24",
-                                        errors.description && wasNextAttempted ? "border-red-500" : "border-slate-100"
-                                    )}
-                                    placeholder="اكتب وصفاً مفصلاً للمنتج وطريقة التغليف..."
-                                ></textarea>
-                                {errors.description && wasNextAttempted && <p className="text-xs text-red-500 font-bold pr-1">{errors.description}</p>}
-                            </div>
+                                    rows={3}
+                                    className={cn(fieldBase, fieldBorder(showErr('description')), 'resize-none px-3 py-2.5 leading-relaxed')}
+                                    placeholder="ما الذي تشحنه وكيف هو مغلّف"
+                                />
+                            </Field>
 
-                            <div className="space-y-2">
-                                <label className="block text-sm font-bold text-slate-700 pr-1">ملاحظات إضافية (اختياري)</label>
+                            <Field label="ملاحظات للكابتن" optional>
                                 <textarea
                                     value={formData.additionalNotes}
                                     onChange={(e) => handleChange('additionalNotes', e.target.value)}
-                                    className="w-full bg-white border border-slate-100 rounded-xl px-4 py-3 text-sm focus:border-brand-primary outline-none transition-all h-20"
-                                    placeholder="أي تعليمات خاصة للكابتن..."
-                                ></textarea>
-                            </div>
+                                    rows={2}
+                                    className={cn(fieldBase, fieldBorder(false), 'resize-none px-3 py-2.5 leading-relaxed')}
+                                    placeholder="مثل: البضاعة قابلة للكسر، التسليم بعد الظهر"
+                                />
+                            </Field>
 
-                            <div className="md:col-span-2 space-y-2">
-                                <label className="block text-sm font-bold text-slate-700 pr-1">صورة الشحنة (اختياري)</label>
-                                <div
-                                    className={cn(
-                                        "group relative min-h-[220px] rounded-[2.5rem] overflow-hidden transition-all duration-500",
-                                        formData.shipmentImage
-                                            ? "border-none shadow-2xl shadow-brand-primary/10"
-                                            : "border-2 border-dashed border-slate-200 hover:border-brand-primary/40 bg-slate-50/50 hover:bg-brand-primary/5"
-                                    )}
-                                >
-                                    {isUploading ? (
-                                        <div className="absolute inset-0 z-20">
-                                            <Loading section={true} text="جاري رفع الصورة..." className="h-full bg-white/80 backdrop-blur-sm border-none" />
+                            <Field label="صورة البضاعة" optional as="div">
+                                <input
+                                    id="shipment-image-input"
+                                    type="file"
+                                    className="hidden"
+                                    accept="image/*"
+                                    onChange={(e) => {
+                                        handleImageUpload(e.target.files[0])
+                                        e.target.value = ''
+                                    }}
+                                />
+                                {isUploading ? (
+                                    <div className="flex h-40 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-500 dark:border-white/10 dark:bg-white/5">
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        جاري رفع الصورة
+                                    </div>
+                                ) : formData.shipmentImage ? (
+                                    <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10">
+                                        <div className="flex h-56 items-center justify-center bg-zinc-50 dark:bg-white/5">
+                                            <img
+                                                src={formData.shipmentImage}
+                                                className="max-h-full max-w-full object-contain"
+                                                alt="صورة البضاعة"
+                                            />
                                         </div>
-                                    ) : formData.shipmentImage ? (
-                                        <div className="relative h-[280px] w-full group/img bg-slate-50 flex items-center justify-center overflow-hidden">
-                                            {/* Background Blur Effect for premium look */}
-                                            <img
-                                                src={formData.shipmentImage}
-                                                className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-20 scale-125 pointer-events-none"
-                                                alt=""
-                                            />
-                                            <img
-                                                src={formData.shipmentImage}
-                                                className="relative max-w-full max-h-full object-contain transition-all duration-700 group-hover:scale-105 z-10"
-                                                alt="Shipment"
-                                            />
-                                            {/* Premium Overlay */}
-                                            <div
-                                                onClick={() => document.getElementById('shipment-image-input').click()}
-                                                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col items-center justify-center cursor-pointer backdrop-blur-[2px]"
-                                            >
-                                                <div className="bg-white/20 backdrop-blur-md p-4 rounded-full mb-3 border border-white/30 transform translate-y-4 group-hover:translate-y-0 transition-transform">
-                                                    <Upload className="h-6 w-6 text-white" />
-                                                </div>
-                                                <p className="text-white font-black text-sm tracking-tight transform translate-y-4 group-hover:translate-y-0 transition-transform delay-75">تغيير الصورة</p>
-                                            </div>
-
-                                            {/* Delete Button */}
+                                        <div className="flex items-center justify-end gap-2 border-t border-zinc-200 px-3 py-2 dark:border-white/10">
                                             <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleChange('shipmentImage', '');
-                                                }}
-                                                className="absolute top-4 left-4 h-10 w-10 bg-white/90 hover:bg-rose-500 hover:text-white backdrop-blur-lg border border-slate-200/50 rounded-2xl flex items-center justify-center text-rose-500 shadow-xl transition-all duration-300 z-10 hover:rotate-90 active:scale-90"
-                                                title="حذف الصورة"
+                                                type="button"
+                                                onClick={openImagePicker}
+                                                className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5"
                                             >
-                                                <X className="h-5 w-5" />
+                                                <Upload className="h-4 w-4" />
+                                                تغيير
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleChange('shipmentImage', '')}
+                                                className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                                حذف
                                             </button>
                                         </div>
-                                    ) : (
-                                        <div
-                                            onClick={() => document.getElementById('shipment-image-input').click()}
-                                            className="absolute inset-0 flex flex-col items-center justify-center p-8 cursor-pointer group/upload"
-                                        >
-                                            <div className="relative mb-6">
-                                                <div className="h-20 w-20 bg-white rounded-3xl flex items-center justify-center shadow-xl shadow-slate-200/50 group-hover/upload:shadow-brand-primary/20 group-hover/upload:-translate-y-2 transition-all duration-500">
-                                                    <Upload className="h-10 w-10 text-slate-300 group-hover/upload:text-brand-primary transition-colors" />
-                                                </div>
-                                                <div className="absolute -bottom-2 -right-2 h-8 w-8 bg-brand-primary rounded-xl flex items-center justify-center text-white shadow-lg opacity-0 group-hover/upload:opacity-100 transition-all duration-500">
-                                                    <Plus className="h-5 w-5" />
-                                                </div>
-                                            </div>
-                                            <p className="text-md font-black text-slate-700 tracking-tight mb-2">ارفع صورة واضحة لشحنتك</p>
-                                            <p className="text-xs text-slate-400 font-bold max-w-[200px] text-center leading-relaxed">الصور تزيد من ثقة الكباتن وتسرّع وصول العروض إليك</p>
-                                        </div>
-                                    )}
-                                    <input
-                                        id="shipment-image-input"
-                                        type="file"
-                                        className="hidden"
-                                        accept="image/*"
-                                        onChange={(e) => handleImageUpload(e.target.files[0])}
-                                    />
-                                </div>
-                            </div>
-
-                            {/* --- المسار والعناوين --- */}
-                            <div className="pt-8 border-t border-slate-100 space-y-8">                                <div className="space-y-6">
-                                    <div className="p-6 bg-emerald-50/50 rounded-[2rem] border border-emerald-100/50">
-                                        <h4 className="flex items-center gap-2 font-black text-emerald-700 mb-6 px-1">
-                                            <div className="h-8 w-8 bg-emerald-500 text-white rounded-lg flex items-center justify-center">
-                                                <MapPin className="h-4 w-4" />
-                                            </div>
-                                            نقطة الانطلاق
-                                        </h4>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                            <div className="space-y-2">
-                                                <label className="text-sm font-bold text-slate-700 pr-1 block">المحافظة</label>
-                                                <select
-                                                    value={formData.pickupGovernorate}
-                                                    onChange={(e) => handleChange('pickupGovernorate', e.target.value)}
-                                                    className="w-full h-12 bg-white border border-slate-100 rounded-xl px-4 text-sm font-bold outline-none focus:border-brand-primary transition-all"
-                                                >
-                                                    {governorates.map(g => <option key={g} value={g}>{g}</option>)}
-                                                </select>
-                                            </div>
-                                            <FormInput
-                                                label="المدينة / المنطقة"
-                                                required
-                                                placeholder="مثال: بلاط"
-                                                value={formData.pickupCity}
-                                                onChange={(e) => handleChange('pickupCity', e.target.value)}
-                                                error={errors.pickupCity}
-                                                wasNextAttempted={wasNextAttempted}
-                                            />
-                                            <FormInput
-                                                label="العنوان التفصيلي"
-                                                required
-                                                placeholder="اسم الشارع، رقم المبنى..."
-                                                className="md:col-span-2"
-                                                value={formData.pickupAddress}
-                                                onChange={(e) => handleChange('pickupAddress', e.target.value)}
-                                                error={errors.pickupAddress}
-                                                wasNextAttempted={wasNextAttempted}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="p-6 bg-red-50/50 rounded-[2rem] border border-red-100/50">
-                                        <h4 className="flex items-center gap-2 font-black text-red-700 mb-6 px-1">
-                                            <div className="h-8 w-8 bg-red-500 text-white rounded-lg flex items-center justify-center">
-                                                <MapPin className="h-4 w-4" />
-                                            </div>
-                                            نقطة الوصول
-                                        </h4>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                            <div className="space-y-2">
-                                                <label className="text-sm font-bold text-slate-700 pr-1 block">المحافظة</label>
-                                                <select
-                                                    value={formData.destinationGovernorate}
-                                                    onChange={(e) => handleChange('destinationGovernorate', e.target.value)}
-                                                    className="w-full h-12 bg-white border border-slate-100 rounded-xl px-4 text-sm font-bold outline-none focus:border-brand-primary transition-all"
-                                                >
-                                                    {formData.pickupGovernorate !== 'الوادي الجديد' ? (
-                                                        <option value="الوادي الجديد">الوادي الجديد</option>
-                                                    ) : (
-                                                        governorates.map(g => <option key={g} value={g}>{g}</option>)
-                                                    )}
-                                                </select>
-                                            </div>
-                                            <FormInput
-                                                label="المدينة / المنطقة"
-                                                required
-                                                placeholder="مثال:  الخارجة"
-                                                value={formData.destinationCity}
-                                                onChange={(e) => handleChange('destinationCity', e.target.value)}
-                                                error={errors.destinationCity}
-                                                wasNextAttempted={wasNextAttempted}
-                                            />
-                                            <FormInput
-                                                label="العنوان التفصيلي"
-                                                required
-                                                placeholder="اسم الشارع، رقم المبنى..."
-                                                className="md:col-span-2"
-                                                value={formData.destinationAddress}
-                                                onChange={(e) => handleChange('destinationAddress', e.target.value)}
-                                                error={errors.destinationAddress}
-                                                wasNextAttempted={wasNextAttempted}
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-6">
-                                    <div className="p-6 bg-slate-50/50 rounded-[2rem] border border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="h-10 w-10 bg-brand-primary/10 rounded-2xl flex items-center justify-center">
-                                                <ArrowLeftRight className="h-5 w-5 text-brand-primary" />
-                                            </div>
-                                            <div>
-                                                <h4 className="font-black text-slate-800 text-sm">أنت تقوم بإنشاء هذه الشحنة بصفتك؟</h4>
-                                                <p className="text-[10px] font-bold text-slate-500">حدد دورك لتنظيم بيانات التواصل بشكل صحيح</p>
-                                            </div>
-                                        </div>
-                                        <div className="w-full sm:w-auto">
-                                            <select
-                                                value={formData.creatorRole}
-                                                onChange={(e) => handleChange('creatorRole', e.target.value)}
-                                                className={cn(
-                                                    "w-full sm:w-64 h-12 bg-white border rounded-2xl px-4 text-sm font-black outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all cursor-pointer appearance-none shadow-sm",
-                                                    errors.creatorRole && wasNextAttempted ? "border-red-500" : "border-slate-200"
-                                                )}
-                                                style={{
-                                                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23eb6a1d' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")`,
-                                                    backgroundRepeat: 'no-repeat',
-                                                    backgroundPosition: 'left 1rem center',
-                                                    backgroundSize: '1.2rem',
-                                                    paddingLeft: '2.5rem'
-                                                }}
-                                            >
-                                                <option value="" disabled>-- اختر --</option>
-                                                <option value="SENDER">أنا المرسل (صاحب الشحنة)</option>
-                                                <option value="RECEIVER">أنا المستلم (أنتظر الشحنة)</option>
-                                            </select>
-                                            {errors.creatorRole && wasNextAttempted && <p className="text-[10px] text-red-500 font-bold mt-1 pr-1">{errors.creatorRole}</p>}
-                                        </div>
-                                    </div>
-
-                                    {formData.creatorRole && (
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in slide-in-from-top-4 duration-500">
-                                            <FormInput
-                                                label={formData.creatorRole === 'SENDER' ? "اسم المستلم" : "اسم المرسل"}
-                                                required
-                                                placeholder={formData.creatorRole === 'SENDER' ? "أدخل اسم المستلم بالكامل" : "أدخل اسم المرسل بالكامل"}
-                                                icon={User}
-                                                value={formData.recipientOrSenderName}
-                                                onChange={(e) => handleChange('recipientOrSenderName', e.target.value)}
-                                                error={errors.recipientOrSenderName}
-                                                wasNextAttempted={wasNextAttempted}
-                                            />
-                                            <FormInput
-                                                label={formData.creatorRole === 'SENDER' ? "رقم هاتف المستلم" : "رقم هاتف المرسل"}
-                                                required
-                                                placeholder="01xxxxxxxxx"
-                                                icon={Phone}
-                                                value={formData.recipientOrSenderPhone}
-                                                onChange={(e) => handleChange('recipientOrSenderPhone', e.target.value)}
-                                                error={errors.recipientOrSenderPhone}
-                                                wasNextAttempted={wasNextAttempted}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* <div className="h-40 bg-slate-100 rounded-[2rem] relative overflow-hidden flex items-center justify-center border border-slate-200">
-                                <div className="text-center">
-                                    <MapPin className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-                                    <p className="text-slate-400 font-bold text-sm">خارطة تفاعلية لاختيار المواقع بدقة</p>
-                                </div>
-                            </div> */}
-
-                    {step === 2 && (
-                        <div className="space-y-8 animate-in fade-in slide-in-from-left-4 text-right">
-                            <div className="bg-emerald-50 p-4 sm:p-6 rounded-[2rem] border border-emerald-100 flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-right gap-4">
-                                <div className="h-12 w-12 bg-white rounded-2xl flex items-center justify-center shrink-0 shadow-sm border border-emerald-100">
-                                    <CheckCircle2 className="h-7 w-7 text-emerald-500" />
-                                </div>
-                                <div>
-                                    <h4 className="font-black text-emerald-700 text-md sm:text-lg mb-1">شحنتك جاهزة للنشر</h4>
-                                    <p className="text-[11px] sm:text-sm text-emerald-600/80 font-bold mb-3">يرجى مراجعة كافة البيانات قبل تأكيد الإرسال</p>
-                                    <div className="bg-white/60 p-4 rounded-2xl border border-emerald-100/50 backdrop-blur-sm">
-                                        <p className="text-[10px] sm:text-[12px] font-bold text-emerald-900 leading-relaxed">
-                                            <span className="block mb-2 font-black text-emerald-700 underline decoration-brand-primary/20 decoration-2 underline-offset-4">تنبيه 🔒</span>
-                                            يتم أرشفة الشحنات المنشورة ولا يمكن حذفها نهائياً لضمان الشفافية. يُمكنك <span className="font-black text-brand-primary">إلغاء الشحنة</span> فقط <span className="underline decoration-black/10">قبل قبول أي عروض</span>؛ بمجرد قبول العرض وتأكيده، لا يمكن التراجع عن العملية.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                                <div className="space-y-6">
-                                    <div className="space-y-3">
-                                        <h5 className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
-                                            <Package className="h-4 w-4 text-brand-primary" />
-                                            تفاصيل الشحنة
-                                        </h5>
-                                        <p className="text-sm text-slate-500 font-bold">النوع: <span className="font-black text-slate-800">{getGoodsTypeLabel(formData.goodsType, formData.otherGoodsType)}</span></p>
-                                        <p className="text-sm text-slate-500 font-bold">الوزن: <span className="font-black text-slate-800">{formData.weight} كجم</span></p>
-                                        {(formData.dimensions.width || formData.dimensions.length || formData.dimensions.height) && (
-                                            <p className="text-sm text-slate-500 font-bold">الأبعاد: <span className="font-black text-slate-800">{formData.dimensions.length || '-'} × {formData.dimensions.width || '-'} × {formData.dimensions.height || '-'} سم</span></p>
-                                        )}
-                                        <p className="text-sm text-slate-500 font-bold">الوصف: <span className="font-black text-slate-800 block mt-1">{formData.description}</span></p>
-                                    </div>
-
-                                    <div className="space-y-3 pt-2">
-                                        <h5 className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
-                                            <MapPin className="h-4 w-4 text-brand-primary" />
-                                            المسار والتوصيل
-                                        </h5>
-                                        <p className="text-sm text-slate-500 font-bold">من: <span className="font-black text-slate-800">{formData.pickupGovernorate}، {formData.pickupCity}</span></p>
-                                        <p className="text-sm text-slate-500 font-bold text-[10px] pr-6 opacity-70">{formData.pickupAddress}</p>
-                                        <p className="text-sm text-slate-500 font-bold mt-2">إلى: <span className="font-black text-slate-800">{formData.destinationGovernorate}، {formData.destinationCity}</span></p>
-                                        <p className="text-sm text-slate-500 font-bold text-[10px] pr-6 opacity-70">{formData.destinationAddress}</p>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-6">
-                                    <div className="space-y-3">
-                                        <h5 className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
-                                            <User className="h-4 w-4 text-brand-primary" />
-                                            {formData.creatorRole === 'SENDER' ? "بيانات المستلم" : "بيانات المرسل"}
-                                        </h5>
-                                        <p className="text-sm text-slate-500 font-bold">الاسم: <span className="font-black text-slate-800">{formData.recipientOrSenderName}</span></p>
-                                        <p className="text-sm text-slate-500 font-bold">الهاتف: <span className="font-black text-slate-800">{formData.recipientOrSenderPhone}</span></p>
-                                    </div>
-
-                                    {formData.additionalNotes && (
-                                        <div className="space-y-3 pt-2">
-                                            <h5 className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
-                                                <FileText className="h-4 w-4 text-brand-primary" />
-                                                ملاحظات إضافية
-                                            </h5>
-                                            <p className="text-sm text-slate-800 font-bold leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">{formData.additionalNotes}</p>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="space-y-6">
-                                    {formData.shipmentImage && (
-                                        <div className="space-y-3 pt-2">
-                                            <h5 className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
-                                                <Package className="h-4 w-4 text-brand-primary" />
-                                                صورة الشحنة
-                                            </h5>
-                                            <div className="relative h-32 w-full rounded-2xl overflow-hidden border border-slate-100 bg-slate-50 group hover:border-brand-primary/30 transition-all">
-                                                <img
-                                                    src={formData.shipmentImage}
-                                                    className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-110"
-                                                    alt="Shipment Preview"
-                                                />
-                                                <div className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent pointer-events-none"></div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="mt-12 pt-8 border-t border-slate-50 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4">
-                        {step > 1 ? (
-                            <Button variant="outline" className="gap-2 px-8 h-12 rounded-xl sm:w-auto w-full cursor-pointer" onClick={prevStep}>
-                                <ChevronRight className="h-5 w-5" />
-                                السابق
-                            </Button>
-                        ) : <div className="hidden sm:block"></div>}
-
-                        {step < steps.length ? (
-                            <Button className="gap-2 px-8 h-12 rounded-xl sm:w-auto w-full cursor-pointer" onClick={nextStep}>
-                                التالي
-                                <ChevronLeft className="h-5 w-5" />
-                            </Button>
-                        ) : (
-                            <Button
-                                className={cn(
-                                    "gap-2 px-6 sm:px-12 h-12 rounded-xl sm:w-auto w-full text-white transition-all duration-300 cursor-pointer",
-                                    isEditMode
-                                        ? "bg-brand-primary hover:bg-brand-primary/90"
-                                        : "bg-emerald-600 hover:bg-emerald-700",
-                                    isSubmitting && "cursor-not-allowed select-none text-white"
-                                )}
-                                onClick={handlePublish}
-                            >
-                                {isSubmitting ? (
-                                    <div className="flex items-center justify-center">
-                                        <Loader2 className="h-6 w-6 animate-spin text-white" />
                                     </div>
                                 ) : (
-                                    <>
-                                        {isEditMode ? 'حفظ التعديلات' : 'نشر الشحنة الآن'}
-                                        {isEditMode ? <CheckCircle2 className="h-5 w-5" /> : <Truck className="h-5 w-5" />}
-                                    </>
+                                    <button
+                                        type="button"
+                                        onClick={openImagePicker}
+                                        className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 text-center transition-colors hover:border-brand-primary/50 hover:bg-brand-primary/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 dark:border-white/15 dark:bg-white/5"
+                                    >
+                                        <ImagePlus className="h-5 w-5 text-zinc-400" strokeWidth={1.5} />
+                                        <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">أضف صورة للبضاعة</span>
+                                        <span className="max-w-xs text-xs leading-relaxed text-zinc-500">
+                                            الصورة الواضحة تساعد الكباتن على تقدير الحمولة
+                                        </span>
+                                    </button>
                                 )}
-                            </Button>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
-        </div >
+                            </Field>
+                        </div>
+                    )}
+
+                    {step === 2 && (
+                        <div className="space-y-8">
+                            <StepHeading
+                                title="المسار والتواصل"
+                                description="حدد مكان استلام البضاعة ومكان تسليمها، ثم بيانات الطرف الآخر"
+                            />
+
+                            <p className="flex items-start gap-2 rounded-lg bg-zinc-50 px-4 py-3 text-sm leading-relaxed text-zinc-600 dark:bg-white/5 dark:text-zinc-400">
+                                <Info className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" strokeWidth={1.5} />
+                                نخدم الشحنات من وإلى محافظة الوادي الجديد، لذلك يجب أن تكون إحدى النقطتين داخلها
+                            </p>
+
+                            <div className="space-y-8">
+                                <RouteStop kind="pickup" title="نقطة الانطلاق" connector>
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        <Field label="المحافظة">
+                                            <select
+                                                value={formData.pickupGovernorate}
+                                                onChange={(e) => handleChange('pickupGovernorate', e.target.value)}
+                                                className={cn(fieldBase, fieldBorder(false), 'h-11 cursor-pointer px-3')}
+                                            >
+                                                {governorates.map(g => <option key={g} value={g}>{g}</option>)}
+                                            </select>
+                                        </Field>
+                                        <FormInput
+                                            label="المدينة أو المنطقة"
+                                            placeholder="مثال: بلاط"
+                                            value={formData.pickupCity}
+                                            onChange={(e) => handleChange('pickupCity', e.target.value)}
+                                            error={showErr('pickupCity')}
+                                        />
+                                        <FormInput
+                                            label="العنوان التفصيلي"
+                                            placeholder="الشارع، رقم المبنى، علامة مميزة"
+                                            className="md:col-span-2"
+                                            value={formData.pickupAddress}
+                                            onChange={(e) => handleChange('pickupAddress', e.target.value)}
+                                            error={showErr('pickupAddress')}
+                                        />
+                                    </div>
+                                </RouteStop>
+
+                                <RouteStop kind="destination" title="نقطة الوصول">
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        <Field label="المحافظة">
+                                            <select
+                                                value={formData.destinationGovernorate}
+                                                onChange={(e) => handleChange('destinationGovernorate', e.target.value)}
+                                                className={cn(fieldBase, fieldBorder(false), 'h-11 cursor-pointer px-3')}
+                                            >
+                                                {formData.pickupGovernorate !== NEW_VALLEY ? (
+                                                    <option value={NEW_VALLEY}>{NEW_VALLEY}</option>
+                                                ) : (
+                                                    governorates.map(g => <option key={g} value={g}>{g}</option>)
+                                                )}
+                                            </select>
+                                        </Field>
+                                        <FormInput
+                                            label="المدينة أو المنطقة"
+                                            placeholder="مثال: الخارجة"
+                                            value={formData.destinationCity}
+                                            onChange={(e) => handleChange('destinationCity', e.target.value)}
+                                            error={showErr('destinationCity')}
+                                        />
+                                        <FormInput
+                                            label="العنوان التفصيلي"
+                                            placeholder="الشارع، رقم المبنى، علامة مميزة"
+                                            className="md:col-span-2"
+                                            value={formData.destinationAddress}
+                                            onChange={(e) => handleChange('destinationAddress', e.target.value)}
+                                            error={showErr('destinationAddress')}
+                                        />
+                                    </div>
+                                </RouteStop>
+                            </div>
+
+                            <div className="space-y-4 border-t border-zinc-900/[0.06] pt-8 dark:border-white/10">
+                                <Field label="دورك في هذه الشحنة" error={showErr('creatorRole')} as="div">
+                                    <div role="radiogroup" aria-label="دورك في هذه الشحنة" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        <RoleOption
+                                            selected={formData.creatorRole === 'SENDER'}
+                                            onSelect={() => handleChange('creatorRole', 'SENDER')}
+                                            title="أنا المرسل"
+                                            description="أنت من يسلّم البضاعة للكابتن"
+                                            hasError={!!showErr('creatorRole')}
+                                        />
+                                        <RoleOption
+                                            selected={formData.creatorRole === 'RECEIVER'}
+                                            onSelect={() => handleChange('creatorRole', 'RECEIVER')}
+                                            title="أنا المستلم"
+                                            description="البضاعة ستصل إليك"
+                                            hasError={!!showErr('creatorRole')}
+                                        />
+                                    </div>
+                                </Field>
+
+                                {formData.creatorRole && (
+                                    <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
+                                        <FormInput
+                                            label={`اسم ${counterpartLabel}`}
+                                            placeholder="الاسم بالكامل"
+                                            icon={User}
+                                            value={formData.recipientOrSenderName}
+                                            onChange={(e) => handleChange('recipientOrSenderName', e.target.value)}
+                                            error={showErr('recipientOrSenderName')}
+                                        />
+                                        <FormInput
+                                            label={`رقم هاتف ${counterpartLabel}`}
+                                            placeholder="01xxxxxxxxx"
+                                            type="tel"
+                                            inputMode="tel"
+                                            dir="ltr"
+                                            icon={Phone}
+                                            value={formData.recipientOrSenderPhone}
+                                            onChange={(e) => handleChange('recipientOrSenderPhone', e.target.value)}
+                                            error={showErr('recipientOrSenderPhone')}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {step === 3 && (
+                        <div className="space-y-6">
+                            <StepHeading
+                                title="المراجعة والنشر"
+                                description="راجع البيانات قبل النشر، بعد النشر يبدأ الكباتن في تقديم عروضهم"
+                            />
+
+                            {/* Waybill summary */}
+                            <article className="overflow-hidden rounded-xl border border-zinc-900/10 bg-brand-background dark:border-white/10 dark:bg-white/[0.03]">
+                                <div className="flex items-center justify-between gap-4 border-b border-dashed border-zinc-300 px-5 py-4 dark:border-white/15">
+                                    <div>
+                                        <p className="text-xs text-zinc-500">بوليصة الشحن</p>
+                                        <p className="mt-0.5 text-base font-semibold text-brand-secondary dark:text-white">
+                                            {getGoodsTypeLabel(formData.goodsType, formData.otherGoodsType)}
+                                        </p>
+                                    </div>
+                                    <p className="text-start">
+                                        <span className="block text-xs text-zinc-500">الوزن</span>
+                                        <span className="text-base font-semibold tabular-nums text-brand-secondary dark:text-white">
+                                            {formData.weight} <span className="text-sm font-normal text-zinc-500">كجم</span>
+                                        </span>
+                                    </p>
+                                </div>
+
+                                <div className="flex flex-col gap-6 px-5 py-5 sm:flex-row">
+                                    <div className="flex-1 space-y-6">
+                                        <RouteStop kind="pickup" title="من" compact connector>
+                                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                                {formData.pickupGovernorate}، {formData.pickupCity}
+                                            </p>
+                                            <p className="mt-0.5 text-sm text-zinc-500">{formData.pickupAddress}</p>
+                                        </RouteStop>
+                                        <RouteStop kind="destination" title="إلى" compact>
+                                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                                {formData.destinationGovernorate}، {formData.destinationCity}
+                                            </p>
+                                            <p className="mt-0.5 text-sm text-zinc-500">{formData.destinationAddress}</p>
+                                        </RouteStop>
+                                    </div>
+
+                                    {formData.shipmentImage && (
+                                        <div className="flex h-32 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-900/10 bg-white sm:w-32 dark:border-white/10 dark:bg-zinc-900">
+                                            <img
+                                                src={formData.shipmentImage}
+                                                className="max-h-full max-w-full object-contain p-2"
+                                                alt="صورة البضاعة"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+
+                                <dl className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-dashed border-zinc-300 px-5 py-5 sm:grid-cols-2 dark:border-white/15">
+                                    <SummaryItem label={counterpartLabel}>
+                                        <bdi>{formData.recipientOrSenderName}</bdi>
+                                    </SummaryItem>
+                                    <SummaryItem label="الهاتف">
+                                        <bdi dir="ltr" className="tabular-nums">{formData.recipientOrSenderPhone}</bdi>
+                                    </SummaryItem>
+                                    {hasDimensions && (
+                                        <SummaryItem label="الأبعاد (طول × عرض × ارتفاع)">
+                                            <span className="tabular-nums">
+                                                {formData.dimensions.length || '-'} × {formData.dimensions.width || '-'} × {formData.dimensions.height || '-'} سم
+                                            </span>
+                                        </SummaryItem>
+                                    )}
+                                    <SummaryItem label="الوصف" className="sm:col-span-2">
+                                        {formData.description}
+                                    </SummaryItem>
+                                    {formData.additionalNotes && (
+                                        <SummaryItem label="ملاحظات للكابتن" className="sm:col-span-2">
+                                            {formData.additionalNotes}
+                                        </SummaryItem>
+                                    )}
+                                </dl>
+                            </article>
+
+                            <p className="flex items-start gap-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" strokeWidth={1.5} />
+                                لا يمكن حذف الشحنة بعد نشرها. يمكنك إلغاؤها فقط قبل قبول أي عرض، وبعد قبول العرض لا يمكن التراجع.
+                            </p>
+                        </div>
+                    )}
+                </div>
+
+                <footer className="flex flex-col-reverse items-stretch justify-between gap-3 border-t border-zinc-900/[0.06] bg-zinc-50/60 px-6 py-4 sm:flex-row sm:items-center sm:px-8 dark:border-white/10 dark:bg-white/[0.02]">
+                    {step > 1 ? (
+                        <button
+                            type="button"
+                            onClick={prevStep}
+                            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/40 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200"
+                        >
+                            <ChevronRight className="h-4 w-4" />
+                            السابق
+                        </button>
+                    ) : <span className="hidden sm:block" />}
+
+                    {step < steps.length ? (
+                        <button
+                            type="button"
+                            onClick={nextStep}
+                            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-secondary px-6 text-sm font-medium text-white transition-colors hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary/40 active:scale-[0.98]"
+                        >
+                            التالي
+                            <ChevronLeft className="h-4 w-4" />
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={handlePublish}
+                            disabled={isSubmitting}
+                            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-[#e04802] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                        >
+                            {isSubmitting ? (
+                                <>
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    {isEditMode ? 'جاري الحفظ' : 'جاري النشر'}
+                                </>
+                            ) : (
+                                <>
+                                    {isEditMode ? 'حفظ التعديلات' : 'نشر الشحنة'}
+                                    <Check className="h-4 w-4" />
+                                </>
+                            )}
+                        </button>
+                    )}
+                </footer>
+            </section>
+        </div>
     )
 }
 
 export default CreateShipmentPage
 
-const FormInput = ({ label, icon: Icon, error, wasNextAttempted, className, required, ...props }) => {
-    const showError = error && wasNextAttempted
-    return (
-        <div className={cn("space-y-2", className)}>
-            {label && (
-                <label className="text-sm font-bold text-slate-700 block pr-1">
-                    {label}
-                    {required && <span className="text-rose-500 mr-1">*</span>}
-                </label>
-            )}
-            <div className="relative group">
-                <input
-                    className={cn(
-                        "w-full h-12 pr-11 pl-4 rounded-xl border outline-none transition-all font-bold text-sm bg-white placeholder:text-slate-300",
-                        showError ? "border-red-500 focus:border-red-500" : "border-slate-100 focus:border-brand-primary"
+/* ---------- Local building blocks ---------- */
+
+const Stepper = ({ current }) => (
+    <ol className="flex items-center gap-3" aria-label="خطوات إنشاء الشحنة">
+        {steps.map((s, i) => {
+            const n = i + 1
+            const done = n < current
+            const active = n === current
+            return (
+                <li key={s.title} className={cn('flex items-center gap-3', n < steps.length && 'flex-1')}>
+                    <div className="flex items-center gap-3" aria-current={active ? 'step' : undefined}>
+                        <span
+                            className={cn(
+                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors',
+                                done && 'bg-brand-secondary text-white',
+                                active && 'bg-brand-primary text-white',
+                                !done && !active && 'border border-zinc-300 bg-white text-zinc-500 dark:border-white/15 dark:bg-zinc-900'
+                            )}
+                        >
+                            {done ? <Check className="h-4 w-4" /> : n}
+                        </span>
+                        <span className="hidden sm:block">
+                            <span className={cn('block text-sm leading-tight', active || done ? 'font-medium text-zinc-900 dark:text-white' : 'text-zinc-500')}>
+                                {s.title}
+                            </span>
+                            <span className="block text-xs text-zinc-400">{s.hint}</span>
+                        </span>
+                    </div>
+                    {n < steps.length && (
+                        <span
+                            aria-hidden="true"
+                            className={cn('h-px flex-1 transition-colors', done ? 'bg-brand-secondary' : 'bg-zinc-200 dark:bg-white/10')}
+                        />
                     )}
-                    {...props}
-                />
-                {Icon && <Icon className={cn(
-                    "absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 transition-colors",
-                    showError ? "text-red-400" : "text-slate-400 group-focus-within:text-brand-primary"
-                )} />}
-            </div>
-            {showError && <p className="text-[11px] text-red-500 font-bold pr-1">{error}</p>}
-        </div>
+                </li>
+            )
+        })}
+    </ol>
+)
+
+const StepHeading = ({ title, description }) => (
+    <div>
+        <h2 className="text-lg font-semibold text-brand-secondary dark:text-white">{title}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">{description}</p>
+    </div>
+)
+
+// The route line: an orange ring for pickup, a solid charcoal dot for destination,
+// joined by a dashed line. Used in the route step and on the waybill.
+const RouteStop = ({ kind, title, connector = false, compact = false, children }) => (
+    <div className="relative ps-8">
+        <span
+            aria-hidden="true"
+            className={cn(
+                'absolute start-0 top-1 h-4 w-4 rounded-full',
+                kind === 'pickup'
+                    ? 'border-[3px] border-brand-primary bg-white dark:bg-zinc-900'
+                    : 'bg-brand-secondary dark:bg-zinc-200'
+            )}
+        />
+        {connector && (
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'absolute start-[7px] top-6 w-0 border-s border-dashed border-zinc-300 dark:border-white/20',
+                    compact ? '-bottom-6' : '-bottom-8'
+                )}
+            />
+        )}
+        <h3 className={cn(compact ? 'mb-1 text-xs font-normal text-zinc-500' : 'mb-4 text-sm font-semibold text-zinc-900 dark:text-white')}>
+            {title}
+        </h3>
+        {children}
+    </div>
+)
+
+const RoleOption = ({ selected, onSelect, title, description, hasError }) => (
+    <button
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        onClick={onSelect}
+        className={cn(
+            'flex items-start gap-3 rounded-xl border p-4 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30',
+            selected
+                ? 'border-brand-primary bg-brand-primary/[0.04]'
+                : hasError
+                    ? 'border-red-500 bg-white dark:bg-zinc-900'
+                    : 'border-zinc-200 bg-white hover:border-zinc-300 dark:border-white/10 dark:bg-zinc-900'
+        )}
+    >
+        <span
+            aria-hidden="true"
+            className={cn(
+                'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
+                selected ? 'border-brand-primary' : 'border-zinc-300 dark:border-white/20'
+            )}
+        >
+            {selected && <span className="h-2 w-2 rounded-full bg-brand-primary" />}
+        </span>
+        <span>
+            <span className="block text-sm font-medium text-zinc-900 dark:text-white">{title}</span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">{description}</span>
+        </span>
+    </button>
+)
+
+const SummaryItem = ({ label, className, children }) => (
+    <div className={className}>
+        <dt className="text-xs text-zinc-500">{label}</dt>
+        <dd className="mt-1 text-sm leading-relaxed text-zinc-900 dark:text-zinc-100">{children}</dd>
+    </div>
+)
+
+const Field = ({ label, optional, error, className, as = 'label', children }) => {
+    const Wrapper = as
+    return (
+        <Wrapper className={cn('block space-y-2', className)}>
+            {label && (
+                <span className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    {label}
+                    {optional && <span className="ms-1 font-normal text-zinc-400">(اختياري)</span>}
+                </span>
+            )}
+            {children}
+            {error && <span className="block text-xs text-red-600">{error}</span>}
+        </Wrapper>
     )
 }
 
+const FormInput = ({ label, optional, icon: Icon, suffix, error, className, dir, ...props }) => (
+    <Field label={label} optional={optional} error={error} className={className}>
+        <span className="relative block">
+            {Icon && (
+                <Icon
+                    aria-hidden="true"
+                    strokeWidth={1.5}
+                    className={cn('pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2', error ? 'text-red-400' : 'text-zinc-400')}
+                />
+            )}
+            <input
+                dir={dir}
+                className={cn(
+                    fieldBase,
+                    fieldBorder(error),
+                    'h-11',
+                    // The icon sits on the right edge of the RTL wrapper, so padding is set
+                    // on physical sides. This keeps LTR fields like the phone clear of the icon
+                    Icon ? 'pr-9' : 'pr-3',
+                    suffix ? 'pl-12' : 'pl-3',
+                    dir === 'ltr' && 'text-end',
+                    '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+                )}
+                {...props}
+            />
+            {suffix && (
+                <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400">
+                    {suffix}
+                </span>
+            )}
+        </span>
+    </Field>
+)

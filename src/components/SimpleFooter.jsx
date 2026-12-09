@@ -90,7 +90,7 @@ export const SimpleFooter = () => {
 
         {/* Footer Bottom */}
         <div className="pt-8 border-t border-lp-surface-variant/10 flex flex-col md:flex-row justify-between items-center gap-4 text-lp-surface-variant/50 text-xs font-bold">
-          <div>© {new Date().getFullYear()} جميع الحقوق محفوظة لمنصة شيلة.</div>
+          <div>© {new Date().getFullYear()} جميع الحقوق محفوظة لمنصة شحنتي.</div>
 
           {/* User's Social Links (Preserved!) */}
           <div className="flex gap-4">

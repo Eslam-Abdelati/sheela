@@ -1,15 +1,14 @@
 import { Link } from 'react-router-dom'
-import { Plus, Package, TrendingUp, ArrowLeftRight, ShieldCheck, Box, AlertCircle, ChevronLeft, Calendar, Truck } from 'lucide-react'
+import { Plus, Package, TrendingUp, Box, AlertCircle, ChevronLeft, Truck } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
 import { useShipmentStore } from '@/store/useShipmentStore'
 import { useAuthStore } from '@/store/useAuthStore'
-import { ar } from 'date-fns/locale'
 import { useState, useEffect, useRef } from 'react'
 import { shipmentService } from '@/services/shipmentService'
 import { getGoodsTypeLabel, getStatusStyles } from '@/utils/shipmentUtils'
 import DashboardStats from './components/DashboardStats'
+
+const numberFormatter = new Intl.NumberFormat('en-US')
 
 export const CustomerDashboard = () => {
     const { shipments = [], setShipments } = useShipmentStore()
@@ -79,43 +78,43 @@ export const CustomerDashboard = () => {
         fetchInitialData()
     }, [])
 
-
-
     return (
-        <div className="space-y-10 font-cairo">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative">
-                <div className="absolute -top-24 -right-24 w-64 h-64 bg-brand-primary/5 blur-[100px] rounded-full pointer-events-none"></div>
-
-                <div className="relative z-10">
-                    <h1 className="text-2xl sm:text-3xl xl:text-[36px] font-black text-[#1c1919] dark:text-white tracking-tight mb-2">
-                        مرحبًا <span className="text-brand-primary font-semibold">
-                            {user?.full_name || "المستخدم"}
-                        </span>
+        <div className="space-y-6 md:space-y-8 font-cairo">
+            {/* Page Header */}
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                    <h1 className="text-2xl sm:text-[28px] leading-[1.35] !font-semibold text-zinc-900 dark:text-zinc-100">
+                        لوحة الشحنات
                     </h1>
-                    <p className="text-sm sm:text-base text-[#57534d] dark:text-slate-400 font-medium flex flex-wrap items-center gap-2">
-                        <span>إدارة شحناتك أصبحت أسهل وأسرع من أي وقت مضى</span>
+                    <p className="text-sm leading-[1.6] text-zinc-600 dark:text-zinc-400 font-normal">
+                        {user?.full_name ? (
+                            <>
+                                <span className="font-medium text-zinc-800 dark:text-zinc-200">{user.full_name}</span>
+                                <span className="mx-2 text-zinc-300 dark:text-zinc-700">·</span>
+                            </>
+                        ) : null}
+                        متابعة شحناتك النشطة والعروض الواردة من الكباتن
                     </p>
                 </div>
 
-                <Link to="/customer/create" className="relative z-10 w-full md:w-auto">
-                    <Button className="w-full md:w-auto bg-brand-secondary hover:bg-brand-secondary/90 text-white rounded-2xl gap-3 px-8 h-14 text-sm md:text-md font-black shadow-xl shadow-brand-secondary/20 hover:-translate-y-1 transition-all cursor-pointer">
-                        <Plus className="h-6 w-6" />
-                        إنشاء شحنة جديدة
-                    </Button>
+                <Link
+                    to="/customer/create"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-[10px] bg-brand-primary hover:bg-[#e54900] text-white text-sm font-medium transition-colors duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary shrink-0 w-full sm:w-auto"
+                >
+                    <Plus className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span>إنشاء شحنة جديدة</span>
                 </Link>
-            </div>
+            </header>
 
-
-
-
+            {/* API Error Banner */}
             {apiError && (
-                <div className="bg-red-50 border border-red-100 rounded-[1.5rem] p-6 flex items-center gap-4 text-red-600 animate-in fade-in slide-in-from-top-4 duration-500">
-                    <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center shadow-sm">
-                        <AlertCircle className="h-6 w-6" />
-                    </div>
-                    <div>
-                        <p className="text-sm font-black mb-0.5">خطأ في جلب البيانات</p>
-                        <p className="text-[11px] font-bold opacity-80">{apiError}</p>
+                <div className="bg-red-50/80 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/50 rounded-2xl p-4 flex items-start gap-3 text-red-700 dark:text-red-400">
+                    <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" strokeWidth={1.5} />
+                    <div className="space-y-0.5">
+                        <p className="text-sm font-semibold">تعذّر تحديث البيانات</p>
+                        <p className="text-[13px] font-normal text-red-600/90 dark:text-red-400/80 leading-[1.6]">
+                            {apiError}
+                        </p>
                     </div>
                 </div>
             )}
@@ -123,187 +122,285 @@ export const CustomerDashboard = () => {
             {/* Global Stats Grid */}
             <DashboardStats statsData={apiStats} isLoading={isLoading} />
 
-            {/* Performance Grid Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 items-start">
-                {/* 1. Recent Shipments - (Middle on Mobile / Left on Desktop) */}
-                <Card className="order-2 lg:order-1 lg:col-span-2 overflow-hidden border-none shadow-2xl shadow-slate-200/50 dark:shadow-none dark:ring-1 dark:ring-slate-800 bg-white dark:bg-slate-900 rounded-[2.5rem]">
+            {/* Main Content Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                {/* 1. Recent Shipments (Main 2/3 Column on Desktop) */}
+                <section className="order-2 lg:order-1 lg:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none overflow-hidden">
                     {/* Section Header */}
-                    <div className="flex items-center justify-between mb-6 px-8 pt-8">
+                    <div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6 sm:py-5 border-b border-zinc-100 dark:border-zinc-800/80">
                         <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 sm:h-12 sm:w-12 bg-brand-primary/10 rounded-2xl flex items-center justify-center text-brand-primary relative group overflow-hidden shadow-sm">
-                                <div className="absolute inset-0 bg-brand-primary/10 -translate-x-full group-hover:translate-x-0 transition-transform duration-500"></div>
-                                <Truck className="h-4 w-4 sm:h-5 sm:w-5 relative z-10" />
+                            <div className="h-9 w-9 rounded-[10px] bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700/60 flex items-center justify-center text-zinc-600 dark:text-zinc-300 shrink-0">
+                                <Truck className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
-                                <h3 className="text-lg sm:text-xl font-black text-[#1c1919] dark:text-white mb-0.5 tracking-tight">أحدث الشحنات</h3>
-                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none pr-2">متابعة شحناتك النشطة</p>
+                                <h2 className="text-base sm:text-lg leading-[1.35] !font-semibold text-zinc-900 dark:text-zinc-100">
+                                    أحدث الشحنات
+                                </h2>
+                                <p className="text-[13px] font-normal text-zinc-500 dark:text-zinc-400">
+                                    آخر الطلبات المسجّلة وحالتها الحالية
+                                </p>
                             </div>
                         </div>
-                        <Link to="/customer/shipments" className="text-[10px] font-black text-brand-primary hover:text-brand-secondary transition-colors px-4 py-2 bg-brand-primary/5 rounded-xl border border-brand-primary/10">
-                            عرض الكل
+
+                        <Link
+                            to="/customer/shipments"
+                            className="inline-flex items-center gap-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-brand-primary dark:hover:text-brand-primary transition-colors duration-150 shrink-0"
+                        >
+                            <span>عرض الكل</span>
+                            <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
                         </Link>
                     </div>
 
-                    <div className="p-4 sm:p-8 flex flex-col gap-5">
+                    {/* Shipments List */}
+                    <div className="p-4 sm:p-6 flex flex-col gap-4">
                         {shipments.length > 0 ? (
-                            shipments.slice(0, 4).map((shipment, i) => (
-                                <div key={shipment.id} className="group relative bg-slate-50/50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/50 rounded-[2rem] p-5 sm:p-6 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xl hover:shadow-slate-200/50 dark:hover:shadow-none transition-all duration-500 flex flex-col gap-5 overflow-hidden">
-                                    {/* Glassy Background Accent */}
-                                    <div className={cn(
-                                        "absolute top-0 right-0 w-32 h-32 blur-[60px] opacity-10 pointer-events-none transition-colors duration-500",
-                                        getStatusStyles(shipment.status).bg
-                                    )}></div>
-
-                                    {/* Top Row: Icon, ID and Status */}
-                                    <div className="flex justify-between items-start sm:items-center relative z-10">
-                                        <div className="flex items-center gap-3">
-                                            <div className="h-9 w-9 sm:h-10 sm:w-10 bg-slate-50 dark:bg-slate-800 text-slate-400 group-hover:bg-brand-primary/10 group-hover:text-brand-primary transition-all rounded-2xl flex items-center justify-center">
-                                                <Package className="h-4 w-4 sm:h-5 sm:w-5" />
-                                            </div>
-                                            <div>
-                                                <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2">
-                                                    <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">{shipment.displayId}</span>
-
+                            shipments.slice(0, 4).map((shipment) => {
+                                const statusStyle = getStatusStyles(shipment.status)
+                                return (
+                                    <article
+                                        key={shipment.id}
+                                        className="bg-zinc-50/60 dark:bg-zinc-800/40 border border-zinc-200/70 dark:border-zinc-800 rounded-xl p-4 sm:p-5 hover:bg-white dark:hover:bg-zinc-800/70 hover:border-zinc-300/90 dark:hover:border-zinc-700 transition-colors duration-150 flex flex-col gap-4"
+                                    >
+                                        {/* Top Row: ID, Goods Type, and Status */}
+                                        <div className="flex flex-wrap justify-between items-center gap-3">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="h-9 w-9 rounded-[10px] bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700/70 text-zinc-500 dark:text-zinc-400 flex items-center justify-center shrink-0">
+                                                    <Package className="h-4 w-4" strokeWidth={1.5} />
                                                 </div>
-                                                <p className="text-[9px] sm:text-[10px] font-black text-brand-primary uppercase tracking-widest mt-0.5">{getGoodsTypeLabel(shipment.goodsType)}</p>
-                                            </div>
-                                        </div>
-                                        <span className={cn(
-                                            "shrink-0 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-black border tracking-wider",
-                                            getStatusStyles(shipment.status).bg,
-                                            getStatusStyles(shipment.status).text,
-                                            getStatusStyles(shipment.status).border
-                                        )}>
-                                            {shipment.status}
-                                        </span>
-                                    </div>
-
-                                    {/* Middle Row: Route */}
-                                    <div className="flex items-center gap-3 sm:gap-4 bg-slate-50/50 dark:bg-slate-800/50 p-3 sm:p-4 rounded-2xl border border-slate-100 dark:border-slate-800 relative z-10 transition-colors group-hover:bg-white dark:group-hover:bg-slate-800">
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1"> نقطة الإنطلاق </p>
-                                            <p className="text-[11px] sm:text-xs font-black text-slate-700 dark:text-slate-300 truncate">{shipment.pickupGovernorate}، {shipment.pickupCity}</p>
-                                        </div>
-                                        <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 flex items-center justify-center shrink-0 shadow-sm">
-                                            <ArrowLeftRight className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-slate-300 group-hover:text-brand-primary transition-colors" />
-                                        </div>
-                                        <div className="flex-1 min-w-0 text-left">
-                                            <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1"> نقطة التسليم </p>
-                                            <p className="text-[11px] sm:text-xs font-black text-slate-700 dark:text-slate-300 truncate">{shipment.destinationGovernorate}، {shipment.destinationCity}</p>
-                                        </div>
-                                    </div>
-
-                                    {/* Bottom Row: Stats & Action */}
-                                    <div className="flex items-center justify-between mt-auto relative z-10 pt-1 sm:pt-2">
-                                        <div className="flex items-center gap-3 sm:gap-4">
-                                            <div>
-                                                <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">الوزن</p>
-                                                <p className="text-xs font-black text-slate-900 dark:text-white">{shipment.weight} <span className="text-[9px] sm:text-[10px] opacity-40">كجم</span></p>
-                                            </div>
-                                            {shipment.bidsCount > 0 && (
-                                                <>
-                                                    <div className="w-px h-6 bg-slate-100 dark:bg-slate-800"></div>
-                                                    <div>
-                                                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">المزايدات</p>
-                                                        <p className="text-xs font-black text-slate-900 dark:text-white">{shipment.bidsCount}</p>
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
+                                                            <bdi dir="ltr">{shipment.displayId}</bdi>
+                                                        </span>
+                                                        <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                                                        <span className="text-[13px] font-normal text-zinc-600 dark:text-zinc-400 truncate">
+                                                            {getGoodsTypeLabel(shipment.goodsType)}
+                                                        </span>
                                                     </div>
-                                                </>
-                                            )}
+                                                </div>
+                                            </div>
+
+                                            <span
+                                                className={cn(
+                                                    'inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border',
+                                                    statusStyle.bg,
+                                                    statusStyle.text,
+                                                    statusStyle.border,
+                                                    'dark:bg-zinc-900 dark:border-zinc-700'
+                                                )}
+                                            >
+                                                <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', statusStyle.dot)} />
+                                                <span>{shipment.status}</span>
+                                            </span>
                                         </div>
-                                        <Link to={`/customer/shipments/${shipment.id}`}>
-                                            <Button variant="ghost" className="h-9 sm:h-10 px-4 sm:px-6 text-[11px] sm:text-xs font-black bg-brand-primary/5 hover:bg-brand-primary text-brand-primary hover:text-white rounded-xl transition-all shadow-sm hover:shadow-lg hover:shadow-brand-primary/20">
+
+                                        {/* Middle Row: Signature Route Line */}
+                                        <div className="bg-white dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-zinc-800 rounded-[10px] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <span className="h-2 w-2 rounded-full bg-brand-primary shrink-0" />
+                                                    <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                        نقطة الانطلاق
+                                                    </span>
+                                                </div>
+                                                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                                    {shipment.pickupGovernorate}، {shipment.pickupCity}
+                                                </p>
+                                            </div>
+
+                                            <div
+                                                aria-hidden="true"
+                                                className="hidden sm:block w-12 lg:w-16 border-t border-dashed border-zinc-300 dark:border-zinc-700 shrink-0"
+                                            />
+
+                                            <div className="flex-1 min-w-0 sm:text-end">
+                                                <div className="flex items-center sm:justify-end gap-2 mb-1">
+                                                    <span className="h-2 w-2 rounded-full border border-zinc-500 dark:border-zinc-400 bg-white dark:bg-zinc-900 shrink-0" />
+                                                    <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                        نقطة التسليم
+                                                    </span>
+                                                </div>
+                                                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                                    {shipment.destinationGovernorate}، {shipment.destinationCity}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {/* Bottom Row: Weight, Bids Count & Details Action */}
+                                        <div className="flex items-center justify-between gap-4 pt-1">
+                                            <div className="flex items-center gap-4 text-[13px] tabular-nums">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="text-zinc-500 dark:text-zinc-400">الوزن:</span>
+                                                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                                        {shipment.weight ? numberFormatter.format(Number(shipment.weight)) : '0'}{' '}
+                                                        <span className="text-xs font-normal text-zinc-500">كجم</span>
+                                                    </span>
+                                                </div>
+
+                                                {shipment.bidsCount > 0 && (
+                                                    <>
+                                                        <span className="h-3.5 w-px bg-zinc-200 dark:bg-zinc-700" />
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="text-zinc-500 dark:text-zinc-400">العروض:</span>
+                                                            <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                                                {numberFormatter.format(Number(shipment.bidsCount))}
+                                                            </span>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
+
+                                            <Link
+                                                to={`/customer/shipments/${shipment.id}`}
+                                                className="inline-flex items-center justify-center h-9 px-4 rounded-lg text-[13px] font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 hover:text-zinc-950 dark:hover:text-white transition-colors duration-150 shrink-0"
+                                            >
                                                 التفاصيل
-                                            </Button>
-                                        </Link>
-                                    </div>
-                                </div>
-                            ))
+                                            </Link>
+                                        </div>
+                                    </article>
+                                )
+                            })
                         ) : (
-                            <div className="p-10 sm:p-12 text-center flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-800/20 rounded-2xl border-2 border-dashed border-slate-100 dark:border-slate-700">
-                                <Box className="h-9 w-9 sm:h-10 sm:w-10 text-slate-300 mb-4" />
-                                <h4 className="text-sm font-black text-slate-900 dark:text-white mb-2">لا يوجد شحنات منشأة</h4>
-                                <Link to="/customer/create">
-                                    <Button className="bg-brand-secondary hover:bg-brand-secondary/90 text-white rounded-xl gap-2 font-black text-xs h-9 px-4 mt-2">
-                                        <Plus className="h-3 w-3" /> إنشاء أول شحنة
-                                    </Button>
+                            <div className="py-12 px-6 text-center flex flex-col items-center justify-center bg-zinc-50/70 dark:bg-zinc-800/30 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-700">
+                                <div className="h-11 w-11 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center text-zinc-400 mb-3">
+                                    <Box className="h-5 w-5" strokeWidth={1.5} />
+                                </div>
+                                <h3 className="text-sm !font-semibold text-zinc-900 dark:text-zinc-100 mb-1">
+                                    لا توجد شحنات بعد
+                                </h3>
+                                <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mb-4 max-w-xs leading-[1.6]">
+                                    أنشئ أول شحنة لتستقبل عروض الأسعار من الكباتن المتاحين
+                                </p>
+                                <Link
+                                    to="/customer/create"
+                                    className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[13px] font-medium hover:bg-zinc-800 dark:hover:bg-white transition-colors duration-150"
+                                >
+                                    <Plus className="h-4 w-4" strokeWidth={1.75} />
+                                    <span>إنشاء أول شحنة</span>
                                 </Link>
                             </div>
                         )}
 
                         {shipments.length > 0 && (
-                            <div className="flex justify-center pt-4 border-t border-slate-50 dark:border-slate-800 mt-2">
-                                <Link to="/customer/shipments" className="flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-brand-primary hover:text-brand-secondary transition-colors group">
-                                    عرض كل الشحنات
-                                    <ChevronLeft className="h-3 w-3 group-hover:-translate-x-1 transition-transform" />
+                            <div className="flex justify-center pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                                <Link
+                                    to="/customer/shipments"
+                                    className="inline-flex items-center gap-1.5 py-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-brand-primary dark:hover:text-brand-primary transition-colors duration-150"
+                                >
+                                    <span>عرض كل الشحنات</span>
+                                    <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
                                 </Link>
                             </div>
                         )}
                     </div>
-                </Card>
+                </section>
 
-                {/* 2. New Offers - (Top on Mobile / Sidebar Top on Desktop) */}
-                <div className="order-1 lg:order-2 lg:col-start-3 lg:row-start-1 space-y-6">
-                    <Card className="bg-gradient-to-br from-brand-primary to-blue-900 border-none p-0.5 shadow-2xl shadow-brand-primary/30 dark:shadow-brand-primary/10 rounded-[2.5rem]">
-                        <CardContent className="p-6 sm:p-8 text-white">
-                            <div className="flex items-center gap-4 mb-6">
-                                <div className="h-10 w-10 sm:h-12 sm:w-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/10">
-                                    <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+                {/* 2. New Offers Panel (Top on Mobile / Side Column on Desktop) */}
+                <aside className="order-1 lg:order-2 lg:col-start-3 lg:row-start-1">
+                    <div className="bg-zinc-900 dark:bg-zinc-900 border border-zinc-800 rounded-2xl p-5 sm:p-6 text-zinc-100">
+                        <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-white/10">
+                            <div className="flex items-center gap-3">
+                                <div className="h-9 w-9 rounded-[10px] bg-white/[0.06] border border-white/10 flex items-center justify-center text-zinc-200 shrink-0">
+                                    <TrendingUp className="h-4 w-4" strokeWidth={1.5} />
                                 </div>
                                 <div>
-                                    <h4 className="text-lg sm:text-xl font-black mb-0.5">عروض جديدة</h4>
-                                    <p className="text-[9px] sm:text-[10px] font-bold opacity-70 uppercase tracking-widest leading-none">تحديث لحظي</p>
+                                    <h2 className="text-base leading-[1.35] !font-semibold text-white">
+                                        عروض جديدة
+                                    </h2>
+                                    <p className="text-xs font-normal text-zinc-400">
+                                        أحدث عروض الكباتن الواردة
+                                    </p>
                                 </div>
                             </div>
+                            {apiNewBids.length > 0 && (
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.08] text-xs font-medium text-zinc-200 tabular-nums">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-brand-primary" />
+                                    {numberFormatter.format(apiNewBids.length)}
+                                </span>
+                            )}
+                        </div>
 
-                            <div className="space-y-4">
-                                {apiNewBids.length > 0 ? (
-                                    apiNewBids.map((offer) => (
-                                        <div key={offer.id} className="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 sm:p-5 hover:bg-white/20 transition-all cursor-pointer group/offer">
-                                            <div className="flex justify-between items-start mb-4">
-                                                <div className="min-w-0 pr-2">
-                                                    <p className="text-sm font-black text-white leading-tight truncate">{offer.driver?.full_name || offer.driverName || 'كابتن'}</p>
-                                                    <p className="text-[9px] sm:text-[10px] font-bold text-white/40 mt-1 uppercase tracking-wider truncate">
+                        <div className="space-y-3">
+                            {apiNewBids.length > 0 ? (
+                                apiNewBids.map((offer) => {
+                                    const amount = parseFloat(
+                                        offer.negotiatedAmount ||
+                                        offer.negotiated_amount ||
+                                        offer.new_amount ||
+                                        offer.amount ||
+                                        offer.price ||
+                                        0
+                                    )
+                                    const shipmentId =
+                                        offer.shipment?.id ||
+                                        offer.shipmentId ||
+                                        offer.shipment_id ||
+                                        offer.shipmentDetails?.id ||
+                                        offer.shipmentDetails?._id
+
+                                    return (
+                                        <div
+                                            key={offer.id}
+                                            className="bg-white/[0.04] hover:bg-white/[0.07] border border-white/10 rounded-xl p-4 transition-colors duration-150 space-y-3"
+                                        >
+                                            <div className="flex justify-between items-start gap-3">
+                                                <div className="min-w-0 space-y-0.5">
+                                                    <p className="text-sm font-medium text-white truncate">
+                                                        {offer.driver?.full_name || offer.driverName || 'كابتن'}
+                                                    </p>
+                                                    <p className="text-xs font-normal text-zinc-400 truncate">
                                                         {getGoodsTypeLabel(
                                                             offer.shipment?.goods_type || offer.shipment?.goodsType || offer.shipmentDetails?.goodsType,
                                                             offer.shipment?.other_goods_type || offer.shipment?.otherGoodsType || offer.shipmentDetails?.otherGoodsType
                                                         ) || 'شحنة عامة'}
                                                     </p>
                                                 </div>
-                                                <span className="shrink-0 text-[11px] font-black bg-brand-secondary text-white text-center px-2.5 py-1.5 rounded-lg shadow-sm">
-                                                    {parseFloat(offer.negotiatedAmount || offer.negotiated_amount || offer.new_amount || offer.amount || offer.price || 0).toLocaleString('ar-EG')} ج.م
-                                                </span>
+
+                                                <div className="text-end shrink-0 tabular-nums">
+                                                    <span className="text-base font-semibold text-white">
+                                                        {numberFormatter.format(amount)}
+                                                    </span>{' '}
+                                                    <span className="text-xs font-normal text-zinc-400">ج.م</span>
+                                                </div>
                                             </div>
+
                                             <Link
-                                                to={`/customer/bids/${offer.shipment?.id || offer.shipmentId || offer.shipment_id || offer.shipmentDetails?.id || offer.shipmentDetails?._id}`}
-                                                className="w-full py-2.5 bg-white text-brand-primary rounded-xl text-[11px] font-black flex items-center justify-center hover:bg-blue-50 transition-all shadow-lg shadow-black/5 active:scale-[0.98] group-hover/offer:scale-[1.02]"
+                                                to={`/customer/bids/${shipmentId}`}
+                                                className="w-full h-9 rounded-lg bg-white text-zinc-900 hover:bg-zinc-100 text-[13px] font-medium flex items-center justify-center transition-colors duration-150 active:scale-[0.98]"
                                             >
-                                                عرض تفاصيل العرض
+                                                مراجعة العرض
                                             </Link>
-
                                         </div>
-                                    ))
-                                ) : (
-                                    <div className="bg-white/5 border border-white/10 rounded-2xl p-6 sm:p-8 text-center">
-                                        <div className="h-10 w-10 sm:h-12 sm:w-12 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                                            <AlertCircle className="h-5 w-5 sm:h-6 sm:w-6 text-white/40" />
-                                        </div>
-                                        <p className="text-sm font-bold text-white/60 leading-none mb-2">لا توجد عروض جديدة</p>
-                                        <p className="text-[10px] text-white/30 tracking-tight">سيتم إشعارك فور وصول عروض جديدة</p>
+                                    )
+                                })
+                            ) : (
+                                <div className="bg-white/[0.03] border border-white/10 rounded-xl py-8 px-4 text-center space-y-2">
+                                    <div className="h-9 w-9 rounded-lg bg-white/[0.06] flex items-center justify-center mx-auto text-zinc-400">
+                                        <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
                                     </div>
-                                )}
-                            </div>
-
-                            {apiNewBids.length > 0 && (
-                                <Link to="/customer/bids" className="block mt-6">
-                                    <Button variant="ghost" className="w-full text-white hover:bg-white/10 hover:text-white font-black text-xs h-10 rounded-xl">مشاهدة جميع العروض</Button>
-                                </Link>
+                                    <p className="text-sm font-medium text-zinc-200">لا توجد عروض جديدة</p>
+                                    <p className="text-xs text-zinc-400 leading-[1.6]">
+                                        ستظهر هنا عروض الكباتن فور تقديمها على شحناتك
+                                    </p>
+                                </div>
                             )}
-                        </CardContent>
-                    </Card>
-                </div>
+                        </div>
+
+                        {apiNewBids.length > 0 && (
+                            <Link
+                                to="/customer/bids"
+                                className="mt-4 w-full h-9 rounded-lg text-[13px] font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-1 transition-colors duration-150"
+                            >
+                                <span>مشاهدة جميع العروض</span>
+                                <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+                            </Link>
+                        )}
+                    </div>
+                </aside>
             </div>
         </div>
     )
 }
+
 
 

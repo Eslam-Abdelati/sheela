@@ -44,7 +44,7 @@ export const PublicNavbar = () => {
             to="/#why"
             className="font-body-md text-lp-body-md font-medium text-lp-on-surface-variant hover:text-lp-primary transition-colors duration-300"
           >
-            لماذا شيلة؟
+            لماذا شحنتي؟
           </HashLink>
           <HashLink
             smooth

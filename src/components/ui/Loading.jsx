@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import Logo from '@/components/Logo';
 
 /**
- * Loading component used across the Sheela platform.
+ * Loading component used across the Shuhnety platform.
  * Supports different variants: fullScreen, section, and minimal.
  * 
  * @param {string} text - Optional text to display below the loader.

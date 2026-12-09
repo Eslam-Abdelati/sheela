@@ -1,4 +1,4 @@
-// Framer Motion Animation Presets for Sheela Platform
+// Framer Motion Animation Presets for Shuhnety Platform
 
 export const fadeIn = {
     initial: { opacity: 0 },
