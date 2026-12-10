@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
     Bell,
-    Search,
     Moon,
     Sun,
     User,
@@ -28,34 +27,36 @@ import { useNavigate } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
 import { ar } from 'date-fns/locale'
 
+const numberFormatter = new Intl.NumberFormat('en-US')
+
 export const Topbar = () => {
     const { user, logout, role } = useAuthStore()
     const { theme, toggleTheme } = useThemeStore()
     const { toggleSidebar, isSidebarOpen } = useUIStore()
-    const { notifications, clearAll, markAsRead, removeNotification, setNotifications } = useNotificationStore()
+    const { notifications, markAsRead, setNotifications } = useNotificationStore()
 
     // Fetch notifications on mount
     useEffect(() => {
         const fetchNotifications = async () => {
             try {
-                const res = await notificationService.getUserNotifications();
-                setNotifications(res);
+                const res = await notificationService.getUserNotifications()
+                setNotifications(res)
             } catch (err) {
-                console.warn('Failed to fetch notifications:', err);
+                console.warn('Failed to fetch notifications:', err)
             }
-        };
+        }
 
         if (user) {
-            fetchNotifications();
-            // Optional: Set up interval for polling
-            const interval = setInterval(fetchNotifications, 60000); // every minute
-            return () => clearInterval(interval);
+            fetchNotifications()
+            const interval = setInterval(fetchNotifications, 60000)
+            return () => clearInterval(interval)
         }
-    }, [user]);
+    }, [user])
 
-    // Filter notifications based on role
-    const filteredNotifications = (notifications ?? []).filter(n => !n.recipientRole || n.recipientRole === role)
-    const activeNotifications = filteredNotifications.filter(n => !n.isRead)
+    const filteredNotifications = (notifications ?? []).filter(
+        (n) => !n.recipientRole || n.recipientRole === role
+    )
+    const activeNotifications = filteredNotifications.filter((n) => !n.isRead)
 
     const navigate = useNavigate()
 
@@ -68,7 +69,6 @@ export const Topbar = () => {
     const notificationRef = useRef(null)
     const userMenuRef = useRef(null)
 
-    // Close menus when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (notificationRef.current && !notificationRef.current.contains(event.target)) {
@@ -82,8 +82,6 @@ export const Topbar = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside)
     }, [])
 
-    // Dynamic notifications used from store
-
     const handleLogout = () => {
         logout()
         navigate('/login')
@@ -94,7 +92,6 @@ export const Topbar = () => {
         setIsDetailModalOpen(true)
         setIsDetailLoading(true)
         try {
-            // Use PATCH API to mark as read
             await notificationService.markAsRead(notif.id)
             setSelectedNotification(notif)
             markAsRead(notif.id)
@@ -109,338 +106,450 @@ export const Topbar = () => {
 
     const getRoleName = (r) => {
         const roles = {
-            'client': 'عميل',
-            'driver': 'كابتن',
-            'governorate': 'المحافظة',
-            'admin': 'مدير النظام',
-            'company': 'شركة',
-            'customer': 'عميل'
+            client: 'عميل',
+            driver: 'كابتن',
+            governorate: 'المحافظة',
+            admin: 'مدير النظام',
+            company: 'شركة',
+            customer: 'عميل'
         }
         return roles[r] || 'مستخدم'
     }
 
+    const avatarUrl =
+        user?.driverDetails?.profile_picture ||
+        user?.profile_picture ||
+        user?.avatar ||
+        user?.image
+
+    const roleRoutePrefix = role === 'client' ? 'customer' : role
+
     return (
-        <header className="h-16 bg-white/80 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200/40 dark:border-slate-800 px-4 md:px-8 flex items-center justify-between sticky top-0 z-40 font-cairo shadow-sm shadow-slate-200/5 transition-colors duration-300">
-            <div className="flex items-center gap-4 flex-1">
+        <header className="h-16 bg-white dark:bg-zinc-900 border-b border-zinc-200/80 dark:border-zinc-800 px-4 md:px-6 flex items-center justify-between sticky top-0 z-40 font-cairo transition-colors duration-150">
+            {/* Start: Mobile Sidebar Toggle */}
+            <div className="flex items-center gap-3 flex-1">
                 <button
                     onClick={toggleSidebar}
-                    className="lg:hidden p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all"
+                    aria-label={isSidebarOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+                    className="lg:hidden h-9 w-9 flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-[10px] transition-colors duration-150 cursor-pointer"
                 >
-                    {isSidebarOpen ? <X className="h-5.5 w-5.5" /> : <Menu className="h-5.5 w-5.5" />}
+                    {isSidebarOpen ? (
+                        <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    ) : (
+                        <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    )}
                 </button>
             </div>
 
-            <div className="flex items-center gap-4 md:gap-6">
+            {/* End: Controls */}
+            <div className="flex items-center gap-2 sm:gap-3">
+                {/* Theme Toggle */}
                 <button
                     onClick={toggleTheme}
-                    className="h-10 w-10 flex items-center justify-center text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/40 dark:border-slate-700/50 rounded-xl transition-all group cursor-pointer"
-                    title={theme === 'light' ? 'الوضع الليلي' : 'الوضع المضيء'}
+                    aria-label={theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
+                    title={theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
+                    className="h-9 w-9 flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/70 rounded-[10px] transition-colors duration-150 cursor-pointer"
                 >
-                    <AnimatePresence mode="wait">
-                        <motion.div
-                            key={theme}
-                            initial={{ opacity: 0, rotate: -90, scale: 0.8 }}
-                            animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                            exit={{ opacity: 0, rotate: 90, scale: 0.8 }}
-                            transition={{ duration: 0.2 }}
-                        >
-                            {theme === 'light' ? (
-                                <Moon className="h-4.5 w-4.5 group-hover:text-brand-primary transition-colors" />
-                            ) : (
-                                <Sun className="h-4.5 w-4.5 group-hover:text-amber-500 transition-colors" />
-                            )}
-                        </motion.div>
-                    </AnimatePresence>
+                    {theme === 'light' ? (
+                        <Moon className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    ) : (
+                        <Sun className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    )}
                 </button>
 
-                <div className="flex items-center gap-3 md:gap-4 relative">
-                    {/* Notifications Button */}
-                    <div className="relative" ref={notificationRef}>
-                        <button
-                            onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                            className={cn(
-                                "h-10 w-10 flex items-center justify-center rounded-xl transition-all relative group cursor-pointer",
-                                isNotificationsOpen ? "bg-brand-primary text-white shadow-lg shadow-brand-primary/20" : "text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-800/50 border border-slate-200/40 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800"
-                            )}
-                        >
-                            <Bell className={cn("h-4.5 w-4.5 transition-transform", !isNotificationsOpen && "group-hover:rotate-12")} />
-                            {activeNotifications.length > 0 && (
-                                <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] bg-[#eb6a1d] text-white text-[10px] font-black rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center px-1 animate-bounce">
-                                    {activeNotifications.length}
-                                </span>
-                            )}
-                        </button>
+                {/* Notifications */}
+                <div className="relative" ref={notificationRef}>
+                    <button
+                        onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+                        aria-label="الإشعارات"
+                        title="الإشعارات"
+                        className={cn(
+                            'h-9 w-9 flex items-center justify-center rounded-[10px] border transition-colors duration-150 relative cursor-pointer',
+                            isNotificationsOpen
+                                ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
+                                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 bg-zinc-50 dark:bg-zinc-800/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 border-zinc-200/80 dark:border-zinc-700/70'
+                        )}
+                    >
+                        <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                        {activeNotifications.length > 0 && (
+                            <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] bg-brand-primary text-white text-[11px] font-medium rounded-full border-2 border-white dark:border-zinc-900 flex items-center justify-center px-1 tabular-nums">
+                                {numberFormatter.format(activeNotifications.length)}
+                            </span>
+                        )}
+                    </button>
 
-                        <AnimatePresence>
-                            {isNotificationsOpen && (
-                                <motion.div
-                                    initial={{ opacity: 0, scale: 0.95 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    exit={{ opacity: 0, scale: 0.95 }}
-                                    className="fixed md:absolute inset-x-4 md:inset-x-auto md:left-0 top-[70px] md:top-full mt-2 md:mt-4 w-auto md:w-[380px] max-w-[calc(100vw-32px)] md:max-w-none mx-auto md:mx-0 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl rounded-[1.5rem] overflow-hidden origin-top z-50 ring-1 ring-black/5 dark:ring-white/5"
-                                >
-                                    <div className="p-5 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/50">
-                                        <h4 className="font-black text-slate-900 dark:text-white text-sm">التنبيهات</h4>
-                                    </div>
-                                    <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
-                                        {filteredNotifications.length > 0 ? (
-                                            filteredNotifications.slice(0, 5).map((notif) => (
-                                                <div
-                                                    key={notif.id}
-                                                    onClick={() => handleNotificationClick(notif)}
-                                                    className={cn(
-                                                        "px-5 py-4 transition-all border-b border-slate-50 dark:border-slate-800/60 group relative cursor-pointer",
-                                                        !notif.isRead ? "bg-brand-primary/[0.04] dark:bg-brand-primary/[0.08] border-r-4 border-r-brand-primary shadow-[inset_0_0_0_1px_rgba(235,106,29,0.05)]" : "bg-white dark:bg-slate-900 hover:bg-slate-50/50 dark:hover:bg-slate-800/30"
-                                                    )}
-                                                >
-                                                    {/* Row 1: Header (Icon + Title) & Close Button */}
-                                                    <div className="flex items-center justify-between gap-4 mb-2">
-                                                        <div className="flex items-center gap-2 min-w-0">
-                                                            <div className={cn(
-                                                                "shrink-0",
-                                                                notif.type === 'success' ? "text-emerald-500" :
-                                                                    notif.type === 'warning' ? "text-amber-500" :
-                                                                        "text-blue-500"
-                                                            )}>
-                                                                {notif.type === 'success' ? <CheckCircle2 className="h-3.5 w-3.5" /> :
-                                                                    notif.type === 'warning' ? <AlertTriangle className="h-3.5 w-3.5" /> : <Info className="h-3.5 w-3.5" />}
-                                                            </div>
-                                                            <h5 className={cn(
-                                                                "text-[12px] leading-tight truncate",
-                                                                !notif.isRead ? "font-black text-slate-900 dark:text-white" : "font-bold text-slate-600 dark:text-slate-300"
-                                                            )}>
-                                                                {notif.title}
-                                                            </h5>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Row 2: Description & Time */}
-                                                    <div className="flex items-end justify-between gap-4">
-                                                        <p className={cn(
-                                                            "text-[10px] leading-relaxed line-clamp-2 flex-1",
-                                                            !notif.isRead ? "text-slate-600 dark:text-slate-300 font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
-                                                        )}>
-                                                            {notif.desc}
-                                                        </p>
-                                                        <span className="text-[9px] font-black text-slate-400 whitespace-nowrap opacity-60 uppercase tracking-tighter shrink-0 pb-0.5">
-                                                            {formatDistanceToNow(new Date(notif.createdAt || new Date()), { addSuffix: true, locale: ar })}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            ))
-                                        ) : (
-                                            <div className="py-12 text-center">
-                                                <Bell className="h-10 w-10 text-slate-200 mx-auto mb-3" />
-                                                <p className="text-sm font-bold text-slate-400">لا توجد تنبيهات جديدة</p>
-                                            </div>
-                                        )}
-                                    </div>
-                                    <button
-                                        onClick={() => { navigate(`/${role === 'client' ? 'customer' : role}/notifications`); setIsNotificationsOpen(false); }}
-                                        className="w-full p-5 text-center text-[11px] font-black text-slate-400 hover:text-brand-primary transition-colors bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 border-t border-slate-50 dark:border-slate-800 uppercase tracking-widest cursor-pointer"
-                                    >
-                                        مشاهدة جميع الاشعارات
-                                    </button>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
-
-                    <div className="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1 hidden sm:block"></div>
-
-                    {/* User Profile Button */}
-                    <div className="relative" ref={userMenuRef}>
-                        <div
-                            onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                            className="flex items-center gap-3 cursor-pointer group hover:bg-slate-50/80 dark:hover:bg-slate-800/80 p-1.5 rounded-2xl transition-all border border-transparent hover:border-slate-100 dark:hover:border-slate-700"
-                        >
-                            <div className="relative">
-                                <div className="h-10 w-10 bg-gradient-to-tr from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-center text-brand-primary dark:text-brand-primary group-hover:border-brand-primary shadow-sm overflow-hidden text-sm font-bold transition-all">
-                                    {(user?.driverDetails?.profile_picture || user?.profile_picture || user?.avatar || user?.image) ? (
-                                        <img
-                                            src={user?.driverDetails?.profile_picture || user?.profile_picture || user?.avatar || user?.image}
-                                            alt={user?.full_name}
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => { e.target.onerror = null; e.target.src = ''; e.target.parentElement.innerHTML = user?.full_name?.charAt(0) || '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>'; }}
-                                        />
-                                    ) : (
-                                        user?.full_name?.charAt(0) || <User className="h-5 w-5" />
+                    <AnimatePresence>
+                        {isNotificationsOpen && (
+                            <motion.div
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 6 }}
+                                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                                className="fixed md:absolute inset-x-4 md:inset-x-auto md:end-0 top-[70px] md:top-full mt-2 w-auto md:w-[360px] max-w-[calc(100vw-32px)] md:max-w-none mx-auto md:mx-0 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-[0_8px_24px_rgba(0,0,0,0.08)] dark:shadow-none rounded-2xl overflow-hidden z-50"
+                            >
+                                <div className="px-4 py-3.5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
+                                    <h4 className="text-sm !font-semibold text-zinc-900 dark:text-zinc-100">
+                                        الإشعارات
+                                    </h4>
+                                    {activeNotifications.length > 0 && (
+                                        <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400 tabular-nums">
+                                            {numberFormatter.format(activeNotifications.length)} غير مقروء
+                                        </span>
                                     )}
                                 </div>
-                                <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full"></div>
-                            </div>
-                            <div className="text-right hidden lg:block ml-1">
-                                <p className="text-[12px] font-black text-slate-900 dark:text-slate-100 leading-none group-hover:text-brand-primary transition-colors">
-                                    {user?.full_name || 'مستخدم النظام'}
-                                </p>
-                                <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-tight">{getRoleName(user?.role || role)}</p>
-                            </div>
-                        </div>
 
-                        <AnimatePresence>
-                            {isUserMenuOpen && (
-                                <motion.div
-                                    initial={{ opacity: 0, scale: 0.95 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    exit={{ opacity: 0, scale: 0.95 }}
-                                    className="absolute left-0 top-full mt-4 w-[260px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl rounded-[1.5rem] overflow-hidden origin-top-right z-50 ring-1 ring-black/5 dark:ring-white/5"
-                                >
-                                    <div className="p-6 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <div className="h-12 w-12 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl flex items-center justify-center font-black text-brand-primary shadow-sm overflow-hidden">
-                                                {(user?.driverDetails?.profile_picture || user?.profile_picture || user?.avatar || user?.image) ? (
-                                                    <img src={user?.driverDetails?.profile_picture || user?.profile_picture || user?.avatar || user?.image} alt={user?.full_name} className="w-full h-full object-cover" />
-                                                ) : (
-                                                    user?.full_name?.charAt(0) || 'U'
+                                <div className="max-h-[380px] overflow-y-auto custom-scrollbar divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                    {filteredNotifications.length > 0 ? (
+                                        filteredNotifications.slice(0, 5).map((notif) => (
+                                            <button
+                                                key={notif.id}
+                                                type="button"
+                                                onClick={() => handleNotificationClick(notif)}
+                                                className={cn(
+                                                    'w-full text-start px-4 py-3.5 transition-colors duration-150 cursor-pointer block',
+                                                    !notif.isRead
+                                                        ? 'bg-zinc-50 dark:bg-zinc-800/50 border-s-2 border-s-brand-primary'
+                                                        : 'bg-white dark:bg-zinc-900 hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30'
                                                 )}
-                                            </div>
-                                            <div className="min-w-0">
-                                                <h5 className="font-black text-slate-900 dark:text-white text-sm leading-none mb-1.5 truncate max-w-[140px]">{user?.full_name || 'المستخدم'}</h5>
-                                                <p className="text-[10px] font-bold text-slate-500 mb-1.5 truncate max-w-[140px]">{user?.email}</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex gap-2">
-                                            <div className="flex-1 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 p-2 rounded-xl text-center">
-                                                <p className="text-[9px] font-black text-slate-400 uppercase mb-0.5">الرصيد</p>
-                                                <p className="text-xs font-black text-slate-900 dark:text-white">٠ EGP</p>
-                                            </div>
-                                            {role === 'driver' && (
-                                                <div className="flex-1 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 p-2 rounded-xl text-center">
-                                                    <p className="text-[9px] font-black text-slate-400 uppercase mb-0.5">التقييم</p>
-                                                    <p className="text-[10px] font-black text-slate-900 dark:text-white flex items-center justify-center gap-1">
-                                                        <Star className="h-2.5 w-2.5 text-amber-500 fill-current" />
-                                                        {user?.averageRating || user?.driverDetails?.averageRating || '٠.٠'}
-                                                    </p>
+                                            >
+                                                <div className="flex items-start justify-between gap-3 mb-1">
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <span
+                                                            className={cn(
+                                                                'shrink-0',
+                                                                notif.type === 'success'
+                                                                    ? 'text-emerald-600 dark:text-emerald-500'
+                                                                    : notif.type === 'warning'
+                                                                        ? 'text-amber-600 dark:text-amber-500'
+                                                                        : 'text-zinc-500 dark:text-zinc-400'
+                                                            )}
+                                                        >
+                                                            {notif.type === 'success' ? (
+                                                                <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
+                                                            ) : notif.type === 'warning' ? (
+                                                                <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
+                                                            ) : (
+                                                                <Info className="h-4 w-4" strokeWidth={1.5} />
+                                                            )}
+                                                        </span>
+                                                        <h5
+                                                            className={cn(
+                                                                'text-[13px] leading-[1.4] truncate',
+                                                                !notif.isRead
+                                                                    ? '!font-semibold text-zinc-900 dark:text-zinc-100'
+                                                                    : '!font-medium text-zinc-700 dark:text-zinc-300'
+                                                            )}
+                                                        >
+                                                            {notif.title}
+                                                        </h5>
+                                                    </div>
+                                                    <span className="text-xs font-normal text-zinc-400 dark:text-zinc-500 whitespace-nowrap shrink-0">
+                                                        {formatDistanceToNow(
+                                                            new Date(notif.createdAt || new Date()),
+                                                            { addSuffix: true, locale: ar }
+                                                        )}
+                                                    </span>
                                                 </div>
+                                                <p className="text-xs leading-[1.6] text-zinc-500 dark:text-zinc-400 line-clamp-2 ps-6 font-normal">
+                                                    {notif.desc}
+                                                </p>
+                                            </button>
+                                        ))
+                                    ) : (
+                                        <div className="py-10 px-4 text-center space-y-2">
+                                            <Bell
+                                                className="h-6 w-6 text-zinc-300 dark:text-zinc-600 mx-auto"
+                                                strokeWidth={1.5}
+                                            />
+                                            <p className="text-[13px] font-medium text-zinc-500 dark:text-zinc-400">
+                                                لا توجد إشعارات جديدة
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        navigate(`/${roleRoutePrefix}/notifications`)
+                                        setIsNotificationsOpen(false)
+                                    }}
+                                    className="w-full py-3 px-4 text-center text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-brand-primary dark:hover:text-brand-primary hover:bg-zinc-50 dark:hover:bg-zinc-800/60 border-t border-zinc-100 dark:border-zinc-800 transition-colors duration-150 cursor-pointer"
+                                >
+                                    عرض جميع الإشعارات
+                                </button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+
+                <div className="h-6 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5 hidden sm:block" />
+
+                {/* User Profile Menu */}
+                <div className="relative" ref={userMenuRef}>
+                    <button
+                        type="button"
+                        onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-[10px] hover:bg-zinc-100/80 dark:hover:bg-zinc-800/70 transition-colors duration-150 cursor-pointer"
+                    >
+                        <div className="h-8 w-8 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-lg flex items-center justify-center text-zinc-700 dark:text-zinc-200 overflow-hidden text-[13px] font-medium shrink-0">
+                            {avatarUrl ? (
+                                <img
+                                    src={avatarUrl}
+                                    alt={user?.full_name || 'المستخدم'}
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                        e.target.onerror = null
+                                        e.target.src = ''
+                                        e.target.parentElement.textContent = user?.full_name?.charAt(0) || 'م'
+                                    }}
+                                />
+                            ) : (
+                                user?.full_name?.charAt(0) || <User className="h-4 w-4" strokeWidth={1.5} />
+                            )}
+                        </div>
+                        <div className="text-start hidden lg:block">
+                            <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100 leading-tight max-w-[140px] truncate">
+                                {user?.full_name || 'المستخدم'}
+                            </p>
+                            <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400 leading-tight mt-0.5">
+                                {getRoleName(user?.role || role)}
+                            </p>
+                        </div>
+                        <ChevronDown
+                            className={cn(
+                                'h-4 w-4 text-zinc-400 hidden lg:block transition-transform duration-150',
+                                isUserMenuOpen && 'rotate-180'
+                            )}
+                            strokeWidth={1.5}
+                        />
+                    </button>
+
+                    <AnimatePresence>
+                        {isUserMenuOpen && (
+                            <motion.div
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 6 }}
+                                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                                className="absolute end-0 top-full mt-2 w-[260px] bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-[0_8px_24px_rgba(0,0,0,0.08)] dark:shadow-none rounded-2xl overflow-hidden z-50"
+                            >
+                                {/* Account Summary */}
+                                <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-800/40 space-y-3">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-10 w-10 bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 rounded-[10px] flex items-center justify-center font-medium text-zinc-700 dark:text-zinc-200 overflow-hidden shrink-0">
+                                            {avatarUrl ? (
+                                                <img
+                                                    src={avatarUrl}
+                                                    alt={user?.full_name || 'المستخدم'}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                user?.full_name?.charAt(0) || 'م'
+                                            )}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <h5 className="text-sm !font-semibold text-zinc-900 dark:text-zinc-100 leading-tight truncate">
+                                                {user?.full_name || 'المستخدم'}
+                                            </h5>
+                                            {user?.email && (
+                                                <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+                                                    <bdi dir="ltr">{user.email}</bdi>
+                                                </p>
                                             )}
                                         </div>
                                     </div>
 
-                                    <div className="p-2 space-y-1 bg-white dark:bg-slate-900">
-                                        <button
-                                            onClick={() => { navigate(`/${role === 'client' ? 'customer' : role}/profile`); setIsUserMenuOpen(false); }}
-                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-brand-primary hover:bg-brand-primary/5 dark:hover:bg-brand-primary/10 rounded-xl transition-all group cursor-pointer"
-                                        >
-                                            <div className="h-8 w-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center group-hover:bg-brand-primary/10 transition-colors">
-                                                <User className="h-4 w-4" />
+                                    <div className="flex gap-2">
+                                        <div className="flex-1 bg-white dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800 px-3 py-2 rounded-lg">
+                                            <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                الرصيد
+                                            </p>
+                                            <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums mt-0.5">
+                                                0 <span className="text-xs font-normal text-zinc-500">ج.م</span>
+                                            </p>
+                                        </div>
+                                        {role === 'driver' && (
+                                            <div className="flex-1 bg-white dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800 px-3 py-2 rounded-lg">
+                                                <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                    التقييم
+                                                </p>
+                                                <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1 tabular-nums mt-0.5">
+                                                    <Star
+                                                        className="h-3.5 w-3.5 text-amber-500 fill-amber-500"
+                                                        strokeWidth={1.5}
+                                                    />
+                                                    <span>
+                                                        {user?.averageRating ||
+                                                            user?.driverDetails?.averageRating ||
+                                                            '0.0'}
+                                                    </span>
+                                                </p>
                                             </div>
-                                            ملف التعريف
-                                        </button>
-                                        <button
-                                            onClick={() => { navigate(`/${role === 'client' ? 'customer' : role}/settings`); setIsUserMenuOpen(false); }}
-                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-brand-primary hover:bg-brand-primary/5 dark:hover:bg-brand-primary/10 rounded-xl transition-all group cursor-pointer"
-                                        >
-                                            <div className="h-8 w-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center group-hover:bg-brand-primary/10 transition-colors">
-                                                <Settings className="h-4 w-4" />
-                                            </div>
-                                            الإعدادات
-                                        </button>
-                                        <button
-                                            onClick={() => { navigate(`/${role === 'client' ? 'customer' : role}/billing`); setIsUserMenuOpen(false); }}
-                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-brand-primary hover:bg-brand-primary/5 dark:hover:bg-brand-primary/10 rounded-xl transition-all group cursor-pointer"
-                                        >
-                                            <div className="h-8 w-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center group-hover:bg-brand-primary/10 transition-colors">
-                                                <CreditCard className="h-4 w-4" />
-                                            </div>
-                                            المحفظة والفواتير
-                                        </button>
+                                        )}
                                     </div>
+                                </div>
 
-                                    <div className="p-2 mt-1 border-t border-slate-50 dark:border-slate-800 bg-white dark:bg-slate-900">
-                                        <button
-                                            onClick={handleLogout}
-                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm font-black text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-all group cursor-pointer"
-                                        >
-                                            <div className="h-8 w-8 rounded-lg bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center group-hover:bg-rose-500/20 transition-colors">
-                                                <LogOut className="h-4 w-4" />
-                                            </div>
-                                            تسجيل الخروج
-                                        </button>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
+                                {/* Menu Links */}
+                                <div className="p-1.5 space-y-0.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            navigate(`/${roleRoutePrefix}/profile`)
+                                            setIsUserMenuOpen(false)
+                                        }}
+                                        className="w-full flex items-center gap-2.5 h-9 px-3 text-[13px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800 rounded-lg transition-colors duration-150 cursor-pointer"
+                                    >
+                                        <User className="h-4 w-4 text-zinc-400 shrink-0" strokeWidth={1.5} />
+                                        <span>الملف الشخصي</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            navigate(`/${roleRoutePrefix}/settings`)
+                                            setIsUserMenuOpen(false)
+                                        }}
+                                        className="w-full flex items-center gap-2.5 h-9 px-3 text-[13px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800 rounded-lg transition-colors duration-150 cursor-pointer"
+                                    >
+                                        <Settings className="h-4 w-4 text-zinc-400 shrink-0" strokeWidth={1.5} />
+                                        <span>الإعدادات</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            navigate(`/${roleRoutePrefix}/billing`)
+                                            setIsUserMenuOpen(false)
+                                        }}
+                                        className="w-full flex items-center gap-2.5 h-9 px-3 text-[13px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800 rounded-lg transition-colors duration-150 cursor-pointer"
+                                    >
+                                        <CreditCard className="h-4 w-4 text-zinc-400 shrink-0" strokeWidth={1.5} />
+                                        <span>المحفظة والفواتير</span>
+                                    </button>
+                                </div>
+
+                                <div className="p-1.5 border-t border-zinc-100 dark:border-zinc-800">
+                                    <button
+                                        type="button"
+                                        onClick={handleLogout}
+                                        className="w-full flex items-center gap-2.5 h-9 px-3 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors duration-150 cursor-pointer"
+                                    >
+                                        <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                                        <span>تسجيل الخروج</span>
+                                    </button>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </div>
             </div>
 
             {/* Notification Detail Modal */}
-            {isDetailModalOpen && createPortal(
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-                    <AnimatePresence>
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => setIsDetailModalOpen(false)}
-                            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm cursor-pointer"
-                        />
-                    </AnimatePresence>
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                        className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.2)] border border-slate-200/50 dark:border-slate-800 overflow-hidden"
-                    >
-                        {isDetailLoading ? (
-                            <div className="p-20 text-center">
-                                <div className="h-12 w-12 border-4 border-brand-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                                <p className="text-slate-500 font-bold">جاري تحميل التفاصيل...</p>
-                            </div>
-                        ) : selectedNotification ? (
-                            <div className="p-8">
-                                <div className="flex items-center justify-between mb-8">
-                                    <div className="flex items-center gap-4">
-                                        <div className={cn(
-                                            "h-14 w-14 rounded-2xl flex items-center justify-center shadow-lg",
-                                            (selectedNotification.type === 'success' || selectedNotification.type === 'offer_accepted') ? "bg-emerald-500/10 text-emerald-500 shadow-emerald-500/10" :
-                                                (selectedNotification.type === 'warning' || selectedNotification.type === 'alert') ? "bg-amber-500/10 text-amber-500 shadow-amber-500/10" :
-                                                    selectedNotification.type === 'new_bid' ? "bg-indigo-500/10 text-indigo-500 shadow-indigo-500/10" :
-                                                        "bg-blue-500/10 text-blue-500 shadow-blue-500/10"
-                                        )}>
-                                            {(selectedNotification.type === 'success' || selectedNotification.type === 'offer_accepted') ? <CheckCircle2 className="h-7 w-7" /> :
-                                                (selectedNotification.type === 'warning' || selectedNotification.type === 'alert') ? <AlertTriangle className="h-7 w-7" /> :
-                                                    selectedNotification.type === 'new_bid' ? <CreditCard className="h-7 w-7" /> :
-                                                        <Info className="h-7 w-7" />}
-                                        </div>
-                                        <div>
-                                            <h3 className="text-xl font-black text-slate-900 dark:text-white leading-tight">
-                                                {selectedNotification.title}
-                                            </h3>
-                                            <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">
-                                                {formatDistanceToNow(new Date(selectedNotification.createDateTime || selectedNotification.createdAt || new Date()), { addSuffix: true, locale: ar })}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={() => setIsDetailModalOpen(false)}
-                                        className="h-10 w-10 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
-                                    >
-                                        <X className="h-5 w-5" />
-                                    </button>
-                                </div>
+            {isDetailModalOpen &&
+                createPortal(
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 font-cairo" dir="rtl">
+                        <AnimatePresence>
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.18 }}
+                                onClick={() => setIsDetailModalOpen(false)}
+                                className="absolute inset-0 bg-zinc-950/50 cursor-pointer"
+                            />
+                        </AnimatePresence>
 
-                                <div className="bg-slate-50/50 dark:bg-slate-800/30 p-6 rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 mb-8">
-                                    <p className="text-slate-600 dark:text-slate-300 text-base leading-relaxed font-bold">
-                                        {selectedNotification.body || selectedNotification.desc || selectedNotification.message}
+                        <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 10 }}
+                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                            className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.12)] dark:shadow-none border border-zinc-200/80 dark:border-zinc-800 overflow-hidden"
+                        >
+                            {isDetailLoading ? (
+                                <div className="p-12 text-center space-y-3">
+                                    <div className="h-8 w-8 border-2 border-zinc-300 dark:border-zinc-700 border-t-brand-primary rounded-full animate-spin mx-auto" />
+                                    <p className="text-sm font-normal text-zinc-500 dark:text-zinc-400">
+                                        جاري تحميل التفاصيل
                                     </p>
                                 </div>
+                            ) : selectedNotification ? (
+                                <div className="p-5 sm:p-6 space-y-5">
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div className="flex items-start gap-3">
+                                            <div
+                                                className={cn(
+                                                    'h-10 w-10 rounded-[10px] border flex items-center justify-center shrink-0',
+                                                    selectedNotification.type === 'success' ||
+                                                        selectedNotification.type === 'offer_accepted'
+                                                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/60'
+                                                        : selectedNotification.type === 'warning' ||
+                                                              selectedNotification.type === 'alert'
+                                                            ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/60'
+                                                            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200/70 dark:border-zinc-700'
+                                                )}
+                                            >
+                                                {selectedNotification.type === 'success' ||
+                                                selectedNotification.type === 'offer_accepted' ? (
+                                                    <CheckCircle2 className="h-5 w-5" strokeWidth={1.5} />
+                                                ) : selectedNotification.type === 'warning' ||
+                                                  selectedNotification.type === 'alert' ? (
+                                                    <AlertTriangle className="h-5 w-5" strokeWidth={1.5} />
+                                                ) : selectedNotification.type === 'new_bid' ? (
+                                                    <CreditCard className="h-5 w-5" strokeWidth={1.5} />
+                                                ) : (
+                                                    <Info className="h-5 w-5" strokeWidth={1.5} />
+                                                )}
+                                            </div>
+                                            <div>
+                                                <h3 className="text-base !font-semibold text-zinc-900 dark:text-zinc-100 leading-[1.4]">
+                                                    {selectedNotification.title}
+                                                </h3>
+                                                <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400 mt-1">
+                                                    {formatDistanceToNow(
+                                                        new Date(
+                                                            selectedNotification.createDateTime ||
+                                                                selectedNotification.createdAt ||
+                                                                new Date()
+                                                        ),
+                                                        { addSuffix: true, locale: ar }
+                                                    )}
+                                                </p>
+                                            </div>
+                                        </div>
 
-                                <div className="flex gap-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsDetailModalOpen(false)}
+                                            aria-label="إغلاق"
+                                            className="h-8 w-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150 cursor-pointer shrink-0"
+                                        >
+                                            <X className="h-4 w-4" strokeWidth={1.5} />
+                                        </button>
+                                    </div>
+
+                                    <div className="bg-zinc-50 dark:bg-zinc-800/50 p-4 rounded-xl border border-zinc-200/70 dark:border-zinc-800">
+                                        <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-[1.7] font-normal">
+                                            {selectedNotification.body ||
+                                                selectedNotification.desc ||
+                                                selectedNotification.message}
+                                        </p>
+                                    </div>
+
                                     <button
+                                        type="button"
                                         onClick={() => setIsDetailModalOpen(false)}
-                                        className="grow bg-brand-primary hover:bg-brand-primary/90 text-white font-black py-4 px-6 rounded-2xl transition-all shadow-lg shadow-brand-primary/20 cursor-pointer"
+                                        className="w-full h-10 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 text-sm font-medium rounded-[10px] transition-colors duration-150 cursor-pointer"
                                     >
-                                        فهمت ذلك
+                                        إغلاق
                                     </button>
                                 </div>
-                            </div>
-                        ) : null}
-                    </motion.div>
-                </div>,
-                document.body
-            )}
+                            ) : null}
+                        </motion.div>
+                    </div>,
+                    document.body
+                )}
         </header>
     )
 }
+
 

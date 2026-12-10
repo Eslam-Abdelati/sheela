@@ -3,15 +3,11 @@ import {
     BarChart3,
     Package,
     Truck,
-    Users,
     Settings,
     LogOut,
     LayoutDashboard,
     PlusSquare,
     FileSearch,
-    Wallet,
-    Building2,
-    ShieldCheck,
     AlertTriangle,
     MapPin,
     X,
@@ -20,7 +16,6 @@ import {
 import { useAuthStore } from '@/store/useAuthStore'
 import { useUIStore } from '@/store/useUIStore'
 import { cn } from '@/utils/cn'
-import { motion } from 'framer-motion'
 import { Logo } from '@/components/Logo'
 
 const navigation = {
@@ -52,82 +47,81 @@ export const Sidebar = () => {
     const links = navigation[role] || []
 
     return (
-        <aside className={cn(
-            "fixed inset-y-0 right-0 z-50 flex h-full w-72 flex-col bg-slate-950 text-slate-300 border-l border-white/5 shadow-2xl transition-transform duration-300 lg:static lg:translate-x-0 font-cairo",
-            isSidebarOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
-        )}>
-            {/* Decorative Background */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-brand-primary/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2"></div>
-
-            {/* Logo Area */}
-            <div className="flex h-24 items-center px-8 gap-4 mb-2 relative z-10 shrink-0 border-b border-white/5 bg-slate-950/20">
-                <Logo 
-                    to={links[0]?.href || '/'} 
+        <aside
+            className={cn(
+                'fixed inset-y-0 start-0 z-50 flex h-full w-64 flex-col bg-[#111113] text-zinc-300 border-e border-white/[0.08] transition-transform duration-200 ease-out lg:static lg:translate-x-0 font-cairo',
+                isSidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+            )}
+        >
+            {/* Logo Area — aligned to Topbar height (64px) */}
+            <div className="flex h-16 items-center justify-between px-4 shrink-0 border-b border-white/[0.08]">
+                <Logo
+                    to={links[0]?.href || '/'}
                     variant="white"
-                    boxClassName="h-10 w-10 bg-gradient-to-br from-brand-primary to-orange-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-primary/20 group-hover/logo:scale-105 transition-transform" 
-                    iconClassName="h-6 w-6"
-                    textClassName="text-xl font-black text-white tracking-tight block group-hover/logo:text-brand-primary transition-colors"
+                    boxClassName="h-9 w-9 bg-brand-primary border-0 shadow-none rounded-[10px] flex items-center justify-center text-white"
+                    iconClassName="h-5 w-5"
+                    textClassName="text-base !font-semibold text-white"
                 />
-                <button onClick={closeSidebar} className="lg:hidden p-2 hover:bg-white/5 rounded-xl transition-colors">
-                    <X className="h-5 w-5" />
+                <button
+                    onClick={closeSidebar}
+                    aria-label="إغلاق القائمة"
+                    className="lg:hidden h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors duration-150 cursor-pointer"
+                >
+                    <X className="h-4 w-4" strokeWidth={1.5} />
                 </button>
             </div>
 
-            <nav className="flex-1 space-y-1 px-4 py-6 overflow-y-auto custom-scrollbar relative z-10">
+            {/* Navigation Links */}
+            <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto custom-scrollbar">
                 {links.map((item) => {
                     const isActive = location.pathname === item.href
                     return (
                         <Link
                             key={item.href}
                             to={item.href}
-                            onClick={() => { if (window.innerWidth < 1024) closeSidebar() }}
+                            onClick={() => {
+                                if (window.innerWidth < 1024) closeSidebar()
+                            }}
                             className={cn(
-                                'group flex items-center px-4 py-3.5 text-sm font-bold rounded-xl transition-all duration-200 relative',
+                                'group flex items-center gap-3 h-10 px-3 text-sm rounded-[10px] transition-colors duration-150 relative',
                                 isActive
-                                    ? 'bg-brand-primary/10 text-brand-primary border border-brand-primary/20'
-                                    : 'hover:bg-white/5 text-slate-400 hover:text-white'
+                                    ? 'bg-white/[0.09] text-white font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                                    : 'text-zinc-400 font-normal hover:bg-white/[0.04] hover:text-zinc-100'
                             )}
                         >
-                            <item.icon className={cn(
-                                'ml-3 w-5 h-5 transition-transform duration-300',
-                                isActive ? 'text-brand-primary' : 'text-slate-500 group-hover:text-slate-300'
-                            )} />
-                            {item.name}
-
                             {isActive && (
-                                <motion.div
-                                    layoutId="active-pill"
-                                    className="absolute inset-0 bg-brand-primary/5 rounded-xl -z-10"
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute start-0 top-2 bottom-2 w-0.5 rounded-full bg-brand-primary"
                                 />
                             )}
+                            <item.icon
+                                className={cn(
+                                    'h-[18px] w-[18px] shrink-0 transition-colors duration-150',
+                                    isActive
+                                        ? 'text-brand-primary'
+                                        : 'text-zinc-500 group-hover:text-zinc-300'
+                                )}
+                                strokeWidth={1.5}
+                            />
+                            <span className="truncate">{item.name}</span>
                         </Link>
                     )
                 })}
             </nav>
 
             {/* Bottom Footer Area */}
-            <div className="p-6 mt-auto relative z-10 border-t border-white/5 bg-slate-950/40">
-                {/* <div className="p-4 bg-white/5 rounded-2xl border border-white/5 mb-6 group cursor-default">
-                    <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-gradient-to-tr from-slate-700 to-slate-800 rounded-xl flex items-center justify-center text-white font-black shadow-lg border border-white/10 group-hover:border-brand-primary/30 transition-colors">
-                            {(role || 'U').charAt(0).toUpperCase()}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-0.5">الدور الحالي</p>
-                            <p className="text-xs font-bold text-white truncate capitalize">{role === 'governorate' ? 'المحافظة' : role}</p>
-                        </div>
-                    </div>
-                </div> */}
-
+            <div className="p-3 mt-auto border-t border-white/[0.08]">
                 <button
                     onClick={logout}
-                    className="flex w-full items-center justify-center gap-2 group px-4 py-3.5 text-xs font-black text-slate-400 hover:text-white bg-white/5 hover:bg-rose-500/10 border border-white/5 hover:border-rose-500/20 rounded-xl transition-all cursor-pointer"
+                    className="flex w-full items-center gap-3 h-10 px-3 text-sm font-normal text-zinc-400 hover:text-red-400 hover:bg-red-500/10 rounded-[10px] transition-colors duration-150 cursor-pointer"
                 >
-                    <LogOut className="h-4 w-4 text-slate-500 group-hover:text-rose-400 transition-colors" />
-                    تسجيل الخروج
+                    <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} />
+                    <span>تسجيل الخروج</span>
                 </button>
             </div>
         </aside>
     )
 }
+
 

@@ -1,45 +1,36 @@
 import { Link } from 'react-router-dom'
 import {
     Package,
-    CheckCircle,
-    MapPin,
     Search,
-    ArrowLeftRight,
     Calendar,
-    ChevronLeft,
-    ChevronRight,
     Box,
-    FileText,
     Weight,
     Plus,
     TrendingUp,
-    ShieldCheck,
     Edit,
     Trash2,
 } from 'lucide-react'
 import { Loading } from '@/components/ui/Loading'
 import { toast } from 'react-hot-toast'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
 import { useShipmentStore } from '@/store/useShipmentStore'
 import { format } from 'date-fns'
 import { ar } from 'date-fns/locale'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useEffect } from 'react'
 import { getGoodsTypeLabel, getStatusStyles, mapShipmentData } from '@/utils/shipmentUtils'
 import { shipmentService } from '@/services/shipmentService'
-import QuickCounter from '@/components/ui/QuickCounter'
 import { Pagination } from '@/components/ui/Pagination'
 import DashboardStats from './components/DashboardStats'
+
+const numberFormatter = new Intl.NumberFormat('en-US')
 
 export const ShipmentsPage = () => {
     const { shipments, deleteShipment, setShipments } = useShipmentStore()
     const [searchQuery, setSearchQuery] = useState('')
     const [filterStatus, setFilterStatus] = useState('الكل')
     const [isLoading, setIsLoading] = useState(false)
-    const [page, setPage] = useState(1);
-    const [hasMore, setHasMore] = useState(true);
+    const [page, setPage] = useState(1)
+    const [hasMore, setHasMore] = useState(true)
 
     const [apiStats, setApiStats] = useState({
         total: 0,
@@ -62,13 +53,13 @@ export const ShipmentsPage = () => {
     }
 
     const fetchShipments = async (pageNum = 1) => {
-        const take = 5;
-        const skip = (pageNum - 1) * take;
+        const take = 5
+        const skip = (pageNum - 1) * take
 
-        setIsLoading(true);
+        setIsLoading(true)
 
         try {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: 'smooth' })
 
             const result = await shipmentService.searchShipments(
                 { skip, take: take + 1 },
@@ -80,28 +71,13 @@ export const ShipmentsPage = () => {
 
             const fetchedData = result.data?.shipments || (Array.isArray(result.data) ? result.data : [])
 
-            setHasMore(fetchedData.length > take);
-            setShipments(fetchedData.slice(0, take).map(s => mapShipmentData(s)));
-
+            setHasMore(fetchedData.length > take)
+            setShipments(fetchedData.slice(0, take).map(s => mapShipmentData(s)))
         } catch (error) {
             console.error('Failed to fetch shipments:', error)
         } finally {
-            setIsLoading(false);
+            setIsLoading(false)
         }
-    }
-
-    const handleNextPage = () => {
-        if (!hasMore || isLoading) return;
-        const nextPage = page + 1;
-        setPage(nextPage);
-        fetchShipments(nextPage);
-    }
-
-    const handlePrevPage = () => {
-        if (page <= 1 || isLoading) return;
-        const prevPage = page - 1;
-        setPage(prevPage);
-        fetchShipments(prevPage);
     }
 
     const fetchStats = async () => {
@@ -109,7 +85,7 @@ export const ShipmentsPage = () => {
         try {
             const statsRes = await shipmentService.getShipmentStats()
             if (statsRes && statsRes.status && statsRes.data) {
-                const statsData = statsRes.data;
+                const statsData = statsRes.data
                 setApiStats({
                     total: statsData.totalShipments || 0,
                     in_progress: statsData.inProgressShipments || 0,
@@ -129,14 +105,14 @@ export const ShipmentsPage = () => {
     }, [])
 
     useEffect(() => {
-        setPage(1);
-        fetchShipments(1);
+        setPage(1)
+        fetchShipments(1)
     }, [filterStatus])
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            setPage(1);
-            fetchShipments(1);
+            setPage(1)
+            fetchShipments(1)
         }, 600)
         return () => clearTimeout(timer)
     }, [searchQuery])
@@ -144,16 +120,15 @@ export const ShipmentsPage = () => {
     const handleCancelShipment = async (id) => {
         if (window.confirm('هل أنت متأكد من إلغاء هذه الشحنة؟')) {
             try {
-                await shipmentService.cancelShipment(id);
-                deleteShipment(id); // Remove from store state locally
-                toast.success('تم إلغاء الشحنة بنجاح');
-                // fetchStats(); // Refresh stats if needed
+                await shipmentService.cancelShipment(id)
+                deleteShipment(id)
+                toast.success('تم إلغاء الشحنة')
             } catch (error) {
-                console.error('Cancellation failed:', error);
-                toast.error(error.message || 'فشل في إلغاء الشحنة');
+                console.error('Cancellation failed:', error)
+                toast.error(error.message || 'تعذّر إلغاء الشحنة')
             }
         }
-    };
+    }
 
     const statuses = [
         'الكل',
@@ -166,312 +141,297 @@ export const ShipmentsPage = () => {
         'ملغي'
     ]
 
-    // API handles filtering
-
-
-
     return (
-        <div className="space-y-5 md:space-y-6 md:px-2" dir="rtl">
-            {/* Upper Header Section */}
-            <div className="relative overflow-hidden rounded-[1.25rem] md:rounded-[2rem] bg-gradient-to-br from-brand-secondary to-[#043328] p-5 md:p-10 text-white shadow-lg">
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8">
-                    <div>
-                        <motion.h1
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            className="text-xl md:text-2xl font-black mb-2 md:mb-3 tracking-tight"
-                        >
-                            شحناتي
-                        </motion.h1>
-                        <motion.p
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: 0.1 }}
-                            className="text-white/80 text-xs md:text-sm max-w-xl leading-relaxed"
-                        >
-                            تابع جميع عمليات النقل الخاصة بك بكل سهولة واحترافية. نحن هنا لضمان وصول بضائعك بأمان.
-                        </motion.p>
-                    </div>
-
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 0.2 }}
-                        className="shrink-0"
-                    >
-                        <Link to="/customer/create" className="block w-full">
-                            <Button className="w-full md:w-auto bg-brand-primary hover:bg-orange-600 text-white rounded-xl md:rounded-2xl gap-2.5 px-6 md:px-8 h-11 md:h-14 text-xs md:text-sm font-black shadow-lg hover:-translate-y-0.5 transition-all border-none">
-                                <Plus className="h-4.5 w-4.5 md:h-5 md:w-5" />
-                                إنشاء شحنة جديدة
-                            </Button>
-                        </Link>
-                    </motion.div>
+        <div className="space-y-6 md:space-y-8 font-cairo" dir="rtl">
+            {/* Page Header */}
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                    <h1 className="text-2xl sm:text-[28px] leading-[1.35] !font-semibold text-zinc-900 dark:text-zinc-100">
+                        شحناتي
+                    </h1>
+                    <p className="text-sm leading-[1.6] text-zinc-600 dark:text-zinc-400 font-normal">
+                        استعرض شحناتك، صفِّ حسب الحالة، وتابع العروض الواردة من الكباتن
+                    </p>
                 </div>
-            </div>
+
+                <Link
+                    to="/customer/create"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-[10px] bg-brand-primary hover:bg-[#e54900] text-white text-sm font-medium transition-colors duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary shrink-0 w-full sm:w-auto"
+                >
+                    <Plus className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span>إنشاء شحنة جديدة</span>
+                </Link>
+            </header>
 
             {/* Stats Grid */}
             <DashboardStats statsData={apiStats} isLoading={isStatsLoading} />
 
-            {/* Filters Bar */}
-            <Card className="border-none shadow-sm dark:shadow-none bg-white dark:bg-slate-900 rounded-[1.25rem] md:rounded-[2rem] overflow-hidden border border-slate-100 dark:border-slate-800">
-                <CardContent className="p-4 md:p-6 lg:p-8">
-                    <div className="flex flex-col gap-6">
-                        {/* Search Input */}
-                        <div className="relative group w-full">
-                            <div className="absolute right-4 top-1/2 -translate-y-1/2 h-8 w-8 md:h-10 md:w-10 bg-slate-50 dark:bg-slate-800 rounded-lg md:rounded-xl flex items-center justify-center text-slate-400 group-focus-within:bg-orange-50 group-focus-within:text-brand-primary transition-all duration-300">
-                                <Search className="h-4 w-4 md:h-5 md:w-5" />
-                            </div>
-                            <input
-                                type="text"
-                                placeholder="ابحث برقم الشحنة، اسم المستلم، أو نقطة المدينة..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full h-12 md:h-15 bg-white dark:bg-slate-800/20 border-2 border-slate-100 dark:border-slate-800 rounded-xl md:rounded-2xl pr-14 md:pr-18 pl-6 text-[10px] md:text-sm font-bold outline-none focus:border-brand-primary/20 focus:bg-white dark:focus:bg-slate-800 transition-all font-cairo shadow-sm focus:shadow-md"
-                            />
-                        </div>
+            {/* Search & Status Filters */}
+            <section className="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none space-y-4">
+                <div className="relative">
+                    <Search
+                        className="h-4 w-4 text-zinc-400 dark:text-zinc-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        strokeWidth={1.5}
+                    />
+                    <input
+                        type="text"
+                        placeholder="ابحث برقم الشحنة أو المدينة"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full h-11 bg-zinc-50/70 dark:bg-zinc-800/50 border border-zinc-200/80 dark:border-zinc-700/80 rounded-[10px] ps-10 pe-4 text-sm font-normal text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors duration-150"
+                    />
+                </div>
 
-                        {/* Status Filter Tabs - Wrapped, no scroll */}
-                        <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                            {statuses.map((status) => (
-                                <button
-                                    key={status}
-                                    onClick={() => setFilterStatus(status)}
-                                    className={cn(
-                                        "px-4 md:px-5 h-9 md:h-11 rounded-lg md:rounded-xl text-[9px] md:text-[11px] font-black transition-all border duration-300",
-                                        filterStatus === status
-                                            ? "bg-brand-primary text-white border-brand-primary shadow-lg shadow-orange-500/20 scale-[1.02]"
-                                            : "bg-slate-50 dark:bg-slate-800/50 text-slate-500 border-transparent hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                                    )}
-                                >
-                                    {status}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+                <div className="flex flex-wrap items-center gap-2">
+                    {statuses.map((status) => {
+                        const isSelected = filterStatus === status
+                        return (
+                            <button
+                                key={status}
+                                type="button"
+                                onClick={() => setFilterStatus(status)}
+                                className={cn(
+                                    'px-3.5 h-9 rounded-lg text-[13px] font-medium transition-colors duration-150 border cursor-pointer',
+                                    isSelected
+                                        ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
+                                        : 'bg-zinc-50 dark:bg-zinc-800/60 text-zinc-600 dark:text-zinc-300 border-zinc-200/70 dark:border-zinc-700/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white'
+                                )}
+                            >
+                                {status}
+                            </button>
+                        )
+                    })}
+                </div>
+            </section>
 
-            <div className="grid grid-cols-1 gap-5 md:gap-6">
-                <AnimatePresence mode="popLayout">
-                    {isLoading ? (
-                        <Loading section={true} text="جاري تحميل شحناتك الرائعة..." className="py-20 bg-white/50 dark:bg-slate-900/50 rounded-[2rem] backdrop-blur-sm" />
-                    ) : shipments.length > 0 ? (
-                        shipments.map((shipment, i) => {
-                            const styles = getStatusStyles(shipment.status);
+            {/* Shipments List Tray */}
+            <section className="bg-zinc-100/75 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
+                {isLoading ? (
+                    <Loading
+                        section={true}
+                        text="جاري تحميل الشحنات"
+                        className="py-16 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800"
+                    />
+                ) : shipments.length > 0 ? (
+                    <div className="flex flex-col gap-4">
+                        {shipments.map((shipment) => {
+                            const statusStyle = getStatusStyles(shipment.status)
+                            const shipmentBids = shipment?.bids || []
+                            const acceptedBid = shipmentBids.find((o) => o.status === 'accepted')
+                            const displayPrice = acceptedBid ? acceptedBid.amount : null
+                            const offersCount = shipmentBids.length
+                            const canModify = ['في انتظار العروض', 'عروض رهن المراجعة'].includes(shipment.status)
 
                             return (
-                                <motion.div
+                                <article
                                     key={shipment.id}
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0, scale: 0.98 }}
-                                    transition={{ duration: 0.4, delay: i * 0.05 }}
-                                    layout
+                                    className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors duration-150 flex flex-col gap-4"
                                 >
-                                    <Card className="group relative overflow-hidden bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-lg hover:shadow-slate-200/30 dark:hover:shadow-none transition-all duration-500 rounded-[1.25rem] md:rounded-[2rem]">
-                                        {/* Status Accent Bar */}
-                                        <div className={cn("absolute top-0 right-0 w-1 md:w-1.5 h-full", getStatusStyles(shipment.status).dot)}></div>
-
-                                        <CardContent className="p-0">
-                                            <div className="p-3 md:p-4 lg:p-5 pb-2 md:pb-2 lg:pb-2">
-                                                {/* Card Header */}
-                                                <div className="flex flex-wrap items-start justify-between gap-2.5 md:gap-4 mb-2.5 md:mb-3">
-                                                    <div className="flex items-center gap-3 md:gap-4">
-                                                        <div className={cn("h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl flex items-center justify-center transition-transform group-hover:rotate-3 duration-300 shadow-xs", getStatusStyles(shipment.status).bg, getStatusStyles(shipment.status).text)}>
-                                                            <Package className="h-4 w-4 md:h-5 md:w-5" />
-                                                        </div>
-                                                        <div>
-                                                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                                                                <h3 className="text-xs md:text-sm font-black text-blue-600 dark:text-blue-400">
-                                                                    {getGoodsTypeLabel(shipment.goodsType)}
-                                                                </h3>
-                                                                <div className={cn("px-2 md:px-2.5 py-0.5 md:py-0.5 rounded-full text-[7.5px] md:text-[9px] font-black border uppercase tracking-tight", getStatusStyles(shipment.status).bg, getStatusStyles(shipment.status).text, getStatusStyles(shipment.status).border)}>
-                                                                    {shipment.status}
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex flex-wrap items-center gap-2 md:gap-2.5 text-[8.5px] md:text-[10px] font-bold text-slate-500">
-                                                                <span className="text-slate-600 dark:text-slate-400 font-black tracking-widest font-mono select-all">
-                                                                    {shipment.displayId}
-                                                                </span>
-                                                                <span className="w-1 h-1 bg-slate-300 dark:bg-slate-600 rounded-full hidden sm:block"></span>
-                                                                <span className="flex items-center gap-1">
-                                                                    <Calendar className="h-3 w-3" />
-                                                                    {shipment.createdAt ? format(new Date(shipment.createdAt), 'dd MMMM yyyy • hh:mm a', { locale: ar }) : '--'}
-                                                                </span>
-                                                                <span className="w-1 h-1 bg-slate-300 dark:bg-slate-600 rounded-full hidden sm:block"></span>
-                                                                <span className="flex items-center gap-1">
-                                                                    <Weight className="h-3 w-3" />
-                                                                    {shipment.weight} كجم
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="hidden sm:flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 p-1 rounded-md border border-slate-100 dark:border-slate-800">
-                                                        <div className="h-5 w-5 md:h-7 md:w-7 bg-white dark:bg-slate-800 rounded-md flex items-center justify-center shadow-xs">
-                                                            <ShieldCheck className="h-3 w-3 md:h-4 md:w-4 text-emerald-600" />
-                                                        </div>
-                                                        <div className="pl-1.5 pr-0.5">
-                                                            <p className="text-[6px] md:text-[8px] font-black text-slate-400 uppercase leading-none mb-0.5">الضمان</p>
-                                                            <p className="text-[8px] md:text-[9.5px] font-black text-slate-700 dark:text-slate-200 leading-none">شحنة مؤمنة</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* Path Information */}
-                                                <div className="flex items-start justify-between gap-1 mt-1 mb-1.5 md:mb-2 bg-slate-50/50 dark:bg-slate-800/30 p-2 md:p-3 rounded-xl border border-slate-100 dark:border-slate-800 relative">
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center gap-1.5 mb-1.5">
-                                                            <MapPin className="h-3.5 w-3.5 md:h-4 md:w-4 text-emerald-500 shrink-0" />
-                                                            <p className="text-[8.5px] md:text-[11px] font-black text-emerald-600 uppercase tracking-tight">نقطة التحميل</p>
-                                                        </div>
-                                                        <h4 className="text-[10px] md:text-sm font-black text-slate-900 dark:text-white mb-0.5 truncate pr-5">{shipment.pickupGovernorate}، {shipment.pickupCity}</h4>
-                                                        <p className="text-[8.5px] md:text-xs font-bold text-slate-500 truncate pr-5">{shipment.pickupAddress}</p>
-                                                    </div>
-
-                                                    <div className="shrink-0 px-1 flex flex-col items-center justify-center self-center relative w-10 md:w-16">
-                                                        <div className="absolute top-1/2 left-0 w-full h-[1.5px] bg-slate-200 dark:bg-slate-700 -translate-y-1/2"></div>
-                                                        <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center shadow-sm relative z-10">
-                                                            <ArrowLeftRight className="h-3 w-3 md:h-4 md:w-4 text-slate-400" />
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center gap-1.5 mb-1.5">
-                                                            <MapPin className="h-3.5 w-3.5 md:h-4 md:w-4 text-red-500 shrink-0" />
-                                                            <p className="text-[8.5px] md:text-[11px] font-black text-red-600 uppercase tracking-tight">نقطة التسليم</p>
-                                                        </div>
-                                                        <h4 className="text-[10px] md:text-sm font-black text-slate-900 dark:text-white mb-0.5 truncate pr-5">{shipment.destinationGovernorate}، {shipment.destinationCity}</h4>
-                                                        <p className="text-[8.5px] md:text-xs font-bold text-slate-500 truncate pr-5">{shipment.destinationAddress}</p>
-                                                    </div>
-                                                </div>
-
-
+                                    {/* Top Row: ID, Goods Type, Meta & Status */}
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div className="flex items-start gap-3 min-w-0">
+                                            <div className="h-9 w-9 rounded-[10px] bg-zinc-50 dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700/60 text-zinc-500 dark:text-zinc-400 flex items-center justify-center shrink-0 mt-0.5">
+                                                <Package className="h-4 w-4" strokeWidth={1.5} />
                                             </div>
+                                            <div className="min-w-0 space-y-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums select-all">
+                                                        <bdi dir="ltr">{shipment.displayId}</bdi>
+                                                    </span>
+                                                    <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                                                    <span className="text-[13px] font-medium text-zinc-700 dark:text-zinc-300">
+                                                        {getGoodsTypeLabel(shipment.goodsType)}
+                                                    </span>
+                                                </div>
 
-                                            {/* Footer Actions */}
-                                            <div className="px-3 md:px-5 py-2.5 md:py-3.5 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 md:gap-4">
-                                                {(() => {
-                                                    const shipmentBids = shipment?.bids || [];
-                                                    const acceptedBid = shipmentBids.find(o => o.status === 'accepted');
-                                                    const displayPrice = acceptedBid ? acceptedBid.amount : null;
-                                                    const offersCount = shipmentBids.length;
-
-                                                    return (
-                                                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 md:gap-6">
-                                                            <div className="flex flex-col items-center sm:items-start text-center sm:text-right">
-                                                                <p className="text-[7.5px] md:text-[9px] font-black text-slate-400 uppercase mb-0.5">
-                                                                    السعر المتفق عليه
-                                                                </p>
-                                                                <div className="flex items-baseline gap-1 md:gap-1">
-                                                                    <span className="text-base md:text-lg font-black text-brand-secondary dark:text-emerald-500">
-                                                                        {displayPrice || 'لم يحدد بعد'}
-                                                                    </span>
-                                                                    {displayPrice && <span className="text-[8px] md:text-[10px] font-bold text-slate-500 whitespace-nowrap">EGP</span>}
-                                                                </div>
-                                                            </div>
-
-                                                            {offersCount > 0 && (
-                                                                <>
-                                                                    <div className="h-8 md:h-10 w-[1.5px] bg-slate-200 dark:bg-slate-700 hidden sm:block"></div>
-
-                                                                    <Link to={`/customer/bids/${shipment.id}`} className="flex flex-col items-center sm:items-start text-center sm:text-right group cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 px-3 py-1.5 rounded-xl transition-all border border-transparent hover:border-brand-primary/20 hover:shadow-sm">
-                                                                        <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase mb-0.5 flex items-center gap-1.5">
-                                                                            <TrendingUp className="h-2.5 w-2.5 md:h-3 md:w-3 group-hover:text-brand-primary transition-colors" />
-                                                                            عروض الكباتن
-                                                                        </p>
-                                                                        <div className="flex items-baseline gap-1.5">
-                                                                            <span className="text-lg md:text-xl font-black text-slate-900 dark:text-white group-hover:text-brand-primary transition-colors">
-                                                                                {offersCount}
-                                                                            </span>
-                                                                            <span className="text-[9px] md:text-[11px] font-bold text-slate-500">متاح</span>
-                                                                        </div>
-                                                                    </Link>
-                                                                </>
-                                                            )}
-                                                        </div>
-                                                    )
-                                                })()}
-
-                                                <div className="flex items-center justify-center sm:justify-end flex-wrap gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                                                    <Link to={`/customer/shipments/${shipment.trackingNumber || shipment.id}`} className="shrink-0">
-                                                        <button className="h-10 px-6 min-w-[110px] flex items-center justify-center gap-2 rounded-xl text-[10px] md:text-[11px] font-black text-brand-primary bg-brand-primary/5 hover:bg-brand-primary/10 transition-all group border-2 border-brand-primary/5 hover:border-brand-primary/10 shadow-sm">
-                                                            <FileText className="h-3.5 w-3.5 group-hover:scale-110 transition-transform" />
-                                                            التفاصيل
-                                                        </button>
-                                                    </Link>
-
-                                                    {['في انتظار العروض', 'عروض رهن المراجعة'].includes(shipment.status) && (
-                                                        <>
-                                                            <Link to={`/customer/edit/${shipment.id}`}>
-                                                                <button
-                                                                    className="flex items-center justify-center gap-1 px-2.5 py-1.5 md:py-2 rounded-full text-[9px] md:text-[11px] font-black text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all group"
-                                                                >
-                                                                    <Edit className="h-3 w-3 md:h-3.5 md:w-3.5 group-hover:scale-110 transition-transform" />
-                                                                    تعديل
-                                                                </button>
-                                                            </Link>
-                                                            <button
-                                                                onClick={() => handleCancelShipment(shipment.id)}
-                                                                className="flex items-center justify-center gap-1 px-2.5 py-1.5 md:py-2 rounded-full text-[9px] md:text-[11px] font-black text-slate-500 hover:text-red-500 hover:bg-red-50 transition-all group"
-                                                            >
-                                                                <Trash2 className="h-3 w-3 md:h-3.5 md:w-3.5 group-hover:scale-110 transition-transform" />
-                                                                إلغاء
-                                                            </button>
-                                                        </>
-                                                    )}
+                                                <div className="flex flex-wrap items-center gap-3 text-xs font-normal text-zinc-500 dark:text-zinc-400 tabular-nums">
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <Calendar className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                                                        <span>
+                                                            {shipment.createdAt
+                                                                ? format(new Date(shipment.createdAt), 'dd MMMM yyyy · hh:mm a', {
+                                                                      locale: ar
+                                                                  })
+                                                                : '—'}
+                                                        </span>
+                                                    </span>
+                                                    <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <Weight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                                                        <span>
+                                                            {shipment.weight
+                                                                ? numberFormatter.format(Number(shipment.weight))
+                                                                : '0'}{' '}
+                                                            كجم
+                                                        </span>
+                                                    </span>
                                                 </div>
                                             </div>
-                                        </CardContent>
-                                    </Card>
-                                </motion.div>
-                            )
-                        })
-                    ) : (
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                        >
-                            <Card className="border-none shadow-sm dark:shadow-none bg-white dark:bg-slate-900 rounded-[1.5rem] md:rounded-[3.5rem] p-10 md:p-20 text-center relative overflow-hidden">
-                                <div className="absolute top-0 left-0 w-full h-full opacity-[0.03] pointer-events-none">
-                                    <div className="absolute -top-24 -left-24 w-64 md:w-80 h-64 md:h-80 bg-brand-primary blur-[80px] md:blur-[100px] rounded-full"></div>
-                                    <div className="absolute -bottom-24 -right-24 w-64 md:w-80 h-64 md:h-80 bg-brand-secondary blur-[80px] md:blur-[100px] rounded-full"></div>
-                                </div>
+                                        </div>
 
-                                <div className="relative z-10">
-                                    <div className="h-20 w-20 md:h-28 md:w-28 bg-slate-50 dark:bg-slate-800 rounded-[1.5rem] md:rounded-[2.5rem] flex items-center justify-center mx-auto mb-5 md:mb-8 shadow-inner border border-slate-100 dark:border-slate-800">
-                                        <Box className="h-8 w-8 md:h-14 md:w-14 text-slate-200" />
+                                        <span
+                                            className={cn(
+                                                'inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-md text-xs font-medium border',
+                                                statusStyle.bg,
+                                                statusStyle.text,
+                                                statusStyle.border,
+                                                'dark:bg-zinc-800/80 dark:border-zinc-700'
+                                            )}
+                                        >
+                                            <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', statusStyle.dot)} />
+                                            <span>{shipment.status}</span>
+                                        </span>
                                     </div>
-                                    <h4 className="text-lg md:text-2xl font-black text-slate-900 dark:text-white mb-2 md:mb-3">لا توجد نتائج بحث</h4>
-                                    <p className="text-slate-500 font-bold mb-7 md:mb-10 max-w-sm mx-auto leading-relaxed text-xs md:text-base">
-                                        لم نتمكن من العثور على أي شحنات تطابق معايير بحثك الحالية.
-                                    </p>
-                                    <Link to="/customer/create">
-                                        <Button className="bg-brand-secondary hover:bg-[#043d2e] text-white rounded-xl md:rounded-2xl gap-2.5 md:gap-3 px-6 md:px-10 h-11 md:h-14 text-xs md:text-sm font-black shadow-lg">
-                                            <Plus className="h-4 w-4 md:h-5 md:w-5" />
-                                            إضافة شحنة جديدة
-                                        </Button>
-                                    </Link>
-                                </div>
-                            </Card>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
 
-                {/* Reusable Pagination Component (Unified) */}
-                {shipments.length > 0 && (
-                    <Pagination
-                        currentPage={page}
-                        onPageChange={(p) => {
-                            setPage(p);
-                            fetchShipments(p);
-                        }}
-                        loading={isLoading}
-                        hasMore={hasMore}
-                    />
+                                    {/* Middle Row: Signature Route Strip */}
+                                    <div className="bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-800 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <span className="h-2 w-2 rounded-full bg-brand-primary shrink-0" />
+                                                <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                    نقطة الانطلاق
+                                                </span>
+                                            </div>
+                                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                                {shipment.pickupGovernorate}، {shipment.pickupCity}
+                                            </p>
+                                            {shipment.pickupAddress && (
+                                                <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                                                    {shipment.pickupAddress}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div
+                                            aria-hidden="true"
+                                            className="hidden sm:block w-12 lg:w-16 border-t border-dashed border-zinc-300 dark:border-zinc-700 shrink-0"
+                                        />
+
+                                        <div className="flex-1 min-w-0 sm:text-end">
+                                            <div className="flex items-center sm:justify-end gap-2 mb-1">
+                                                <span className="h-2 w-2 rounded-full border border-zinc-500 dark:border-zinc-400 bg-white dark:bg-zinc-900 shrink-0" />
+                                                <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                    نقطة التسليم
+                                                </span>
+                                            </div>
+                                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                                {shipment.destinationGovernorate}، {shipment.destinationCity}
+                                            </p>
+                                            {shipment.destinationAddress && (
+                                                <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                                                    {shipment.destinationAddress}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Bottom Row: Price, Offers & Actions */}
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+                                        <div className="flex flex-wrap items-center gap-4 tabular-nums">
+                                            <div className="space-y-0.5">
+                                                <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                    السعر المتفق عليه
+                                                </p>
+                                                <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                                    {displayPrice ? (
+                                                        <>
+                                                            {numberFormatter.format(Number(displayPrice))}{' '}
+                                                            <span className="text-xs font-normal text-zinc-500">ج.م</span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-[13px] font-normal text-zinc-500 dark:text-zinc-400">
+                                                            لم يُحدد بعد
+                                                        </span>
+                                                    )}
+                                                </p>
+                                            </div>
+
+                                            {offersCount > 0 && (
+                                                <>
+                                                    <span className="h-7 w-px bg-zinc-200 dark:bg-zinc-800 hidden sm:block" />
+                                                    <Link
+                                                        to={`/customer/bids/${shipment.id}`}
+                                                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/70 dark:border-zinc-700/60 hover:border-brand-primary/40 text-[13px] font-medium text-zinc-800 dark:text-zinc-200 hover:text-brand-primary transition-colors duration-150"
+                                                    >
+                                                        <TrendingUp className="h-3.5 w-3.5 text-brand-primary shrink-0" strokeWidth={1.5} />
+                                                        <span>
+                                                            {numberFormatter.format(offersCount)} عروض متاحة
+                                                        </span>
+                                                    </Link>
+                                                </>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center flex-wrap gap-2">
+                                            {canModify && (
+                                                <>
+                                                    <Link
+                                                        to={`/customer/edit/${shipment.id}`}
+                                                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
+                                                    >
+                                                        <Edit className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                                        <span>تعديل</span>
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleCancelShipment(shipment.id)}
+                                                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors duration-150 cursor-pointer"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                                        <span>إلغاء</span>
+                                                    </button>
+                                                </>
+                                            )}
+
+                                            <Link
+                                                to={`/customer/shipments/${shipment.trackingNumber || shipment.id}`}
+                                                className="inline-flex items-center justify-center h-9 px-4 rounded-lg text-[13px] font-medium text-zinc-700 dark:text-zinc-200 bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-950 dark:hover:text-white transition-colors duration-150 shrink-0"
+                                            >
+                                                التفاصيل
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </article>
+                            )
+                        })}
+                    </div>
+                ) : (
+                    <div className="py-12 px-6 text-center flex flex-col items-center justify-center bg-white dark:bg-zinc-900 rounded-2xl border border-dashed border-zinc-300/80 dark:border-zinc-700">
+                        <div className="h-11 w-11 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center text-zinc-400 mb-3">
+                            <Box className="h-5 w-5" strokeWidth={1.5} />
+                        </div>
+                        <h3 className="text-sm !font-semibold text-zinc-900 dark:text-zinc-100 mb-1">
+                            لا توجد شحنات مطابقة
+                        </h3>
+                        <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mb-4 max-w-sm leading-[1.6]">
+                            جرّب تغيير البحث أو حالة التصفية، أو أنشئ شحنة جديدة
+                        </p>
+                        <Link
+                            to="/customer/create"
+                            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[13px] font-medium hover:bg-zinc-800 dark:hover:bg-white transition-colors duration-150"
+                        >
+                            <Plus className="h-4 w-4" strokeWidth={1.75} />
+                            <span>إنشاء شحنة جديدة</span>
+                        </Link>
+                    </div>
                 )}
-            </div>
+
+                {shipments.length > 0 && (
+                    <div className="pt-2">
+                        <Pagination
+                            currentPage={page}
+                            onPageChange={(p) => {
+                                setPage(p)
+                                fetchShipments(p)
+                            }}
+                            loading={isLoading}
+                            hasMore={hasMore}
+                        />
+                    </div>
+                )}
+            </section>
         </div>
     )
 }
+
 
