@@ -366,7 +366,7 @@ export const ShipmentsPage = () => {
                                             {canModify && (
                                                 <>
                                                     <Link
-                                                        to={`/customer/edit/${shipment.id}`}
+                                                        to={`/customer/edit/${shipment.trackingNumber || shipment.id}`}
                                                         className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150"
                                                     >
                                                         <Edit className="h-3.5 w-3.5" strokeWidth={1.5} />

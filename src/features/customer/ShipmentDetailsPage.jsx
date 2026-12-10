@@ -138,7 +138,7 @@ export const ShipmentDetailsPage = () => {
 
                                 {['في انتظار العروض', 'عروض رهن المراجعة'].includes(shipment.status) && (
                                     <button
-                                        onClick={() => navigate(`/customer/edit/${shipment.id}`)}
+                                        onClick={() => navigate(`/customer/edit/${shipment.trackingNumber || shipment.id}`)}
                                         className="flex items-center justify-center gap-1.5 px-4 h-9 md:h-10 rounded-xl text-[10px] md:text-xs font-black text-white bg-white/10 hover:bg-white/20 transition-all border border-white/10 cursor-pointer"
                                     >
                                         تعديل الشحنة

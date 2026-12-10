@@ -48,7 +48,7 @@ export const CreateShipmentPage = () => {
     const { id: editId } = useParams()
     const isEditMode = !!editId
 
-    const { addShipment, updateShipment } = useShipmentStore()
+    const { shipments = [], addShipment, updateShipment } = useShipmentStore()
     // eslint-disable-next-line no-unused-vars
     const addNotification = useNotificationStore((state) => state.addNotification)
     const [step, setStep] = useState(1)
@@ -76,6 +76,7 @@ export const CreateShipmentPage = () => {
     const [wasNextAttempted, setWasNextAttempted] = useState(false)
     const [isUploading, setIsUploading] = useState(false)
     const [displayId, setDisplayId] = useState(editId)
+    const [numericShipmentId, setNumericShipmentId] = useState(null)
 
     const navigate = useNavigate()
 
@@ -95,10 +96,20 @@ export const CreateShipmentPage = () => {
 
             try {
                 setIsInitialLoading(true)
+                const matched = shipments.find(
+                    (s) =>
+                        String(s.id) === String(editId) ||
+                        String(s._id) === String(editId) ||
+                        String(s.trackingNumber) === String(editId)
+                )
+                const lookupKey = matched?.trackingNumber || editId
                 // دائماً نقوم بجلب البيانات من السيرفر لضمان الحصول على الكائن الكامل
-                const fetchedShipment = await shipmentService.getShipmentById(editId)
+                const fetchedShipment = await shipmentService.getShipmentById(lookupKey)
 
                 if (fetchedShipment) {
+                    if (fetchedShipment.id || matched?.id) {
+                        setNumericShipmentId(fetchedShipment.id || matched?.id)
+                    }
                     // منع التعديل إذا كانت الحالة ليست معلقة
                     if (!['pending', 'waiting_for_offers', 'في انتظار العروض', 'عروض رهن المراجعة'].includes(fetchedShipment.status)) {
                         const isPending = ['pending', 'في انتظار العروض', 'عروض رهن المراجعة'].some(s =>
@@ -325,8 +336,9 @@ export const CreateShipmentPage = () => {
             if (formData.dimensions.length && parseFloat(formData.dimensions.length) > 0) apiPayload.length = parseFloat(formData.dimensions.length);
 
             if (isEditMode) {
-                await shipmentService.updateShipment(editId, apiPayload)
-                updateShipment({ id: editId, ...formData })
+                const targetId = numericShipmentId || editId
+                await shipmentService.updateShipment(targetId, apiPayload)
+                updateShipment({ id: targetId, ...formData })
                 toast.success('تم تحديث بيانات الشحنة بنجاح')
             } else {
                 const result = await shipmentService.createShipment(apiPayload)
@@ -355,7 +367,7 @@ export const CreateShipmentPage = () => {
     }
 
     if (isInitialLoading) {
-        return <Loading text="جاري تحضير بيانات الشحنة..." />
+        return <Loading text="جاري تحميل بيانات الشحنة" />
     }
 
     const showErr = (key) => (wasNextAttempted && errors[key]) || null
