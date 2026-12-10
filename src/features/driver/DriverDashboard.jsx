@@ -163,10 +163,12 @@ export const DriverDashboard = () => {
         (s) => String(s.id) !== String(activeTrip?.id)
     )
 
+    const shipmentCounts = stats?.shipmentCounts || {}
+
     const tripStats = [
         {
             label: 'إجمالي الرحلات',
-            value: stats?.shipmentCounts?.totalShipments || 0,
+            value: shipmentCounts.totalShipments ?? 0,
             meta: 'كل الرحلات المسجّلة',
             icon: Package,
             dotClass: 'bg-zinc-400 dark:bg-zinc-500',
@@ -174,23 +176,15 @@ export const DriverDashboard = () => {
         },
         {
             label: 'قيد التنفيذ',
-            value: stats?.shipmentCounts?.assignedShipments || 0,
-            meta: 'رحلات موكلة إليك',
+            value: shipmentCounts.inProgressShipments ?? shipmentCounts.assignedShipments ?? 0,
+            meta: 'رحلات نشطة حالياً',
             icon: Truck,
             dotClass: 'bg-blue-600 dark:bg-blue-500',
             valueClass: 'text-blue-600 dark:text-blue-400'
         },
         {
-            label: 'تم الوصول',
-            value: stats?.shipmentCounts?.inProgressShipments || 0,
-            meta: 'بانتظار تأكيد التسليم',
-            icon: MapPin,
-            dotClass: 'bg-brand-primary',
-            valueClass: 'text-brand-primary'
-        },
-        {
             label: 'رحلات مكتملة',
-            value: stats?.shipmentCounts?.completedShipments || 0,
+            value: shipmentCounts.completedShipments ?? 0,
             meta: 'تم تسليمها بنجاح',
             icon: CheckCircle2,
             dotClass: 'bg-emerald-600 dark:bg-emerald-500',
@@ -284,8 +278,8 @@ export const DriverDashboard = () => {
                 </div>
             </header>
 
-            {/* Trips Stats Grid (4 Cards) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Trips Stats Grid (3 Cards) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {tripStats.map((stat) => (
                     <div
                         key={stat.label}
