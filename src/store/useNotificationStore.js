@@ -12,14 +12,18 @@ export const useNotificationStore = (selector) => {
     const dispatch = useDispatch();
     const state = useSelector((state) => state.notifications);
 
-    const store = useMemo(() => ({
-        ...state,
+    const actions = useMemo(() => ({
         addNotification: (notification) => dispatch(addNotificationAction(notification)),
         markAsRead: (id) => dispatch(markAsReadAction(id)),
         clearAll: (role) => dispatch(clearAllAction(role)),
         removeNotification: (id) => dispatch(removeNotificationAction(id)),
         setNotifications: (notifications) => dispatch(setNotificationsAction(notifications)),
-    }), [state, dispatch]);
+    }), [dispatch]);
+
+    const store = useMemo(() => ({
+        ...state,
+        ...actions,
+    }), [state, actions]);
 
     return selector ? selector(store) : store;
 };

@@ -3,7 +3,6 @@ import {
     BarChart3,
     Package,
     Truck,
-    Settings,
     LogOut,
     LayoutDashboard,
     PlusSquare,
@@ -26,7 +25,6 @@ const navigation = {
         { name: 'العروض', href: '/customer/bids', icon: FileSearch },
         { name: 'تتبع الشحنات', href: '/customer/tracking', icon: MapPin },
         { name: 'الدعم الفني', href: '/customer/report', icon: MessageSquare },
-        { name: 'الإعدادات', href: '/customer/settings', icon: Settings },
     ],
     driver: [
         { name: 'الرئيسية', href: '/driver', icon: LayoutDashboard },
@@ -35,7 +33,6 @@ const navigation = {
         { name: 'تنبيهات الطريق', href: '/driver/alerts', icon: AlertTriangle },
         { name: 'التقارير', href: '/driver/reports', icon: BarChart3 },
         { name: 'الدعم الفني', href: '/driver/report', icon: MessageSquare },
-        { name: 'الإعدادات', href: '/driver/settings', icon: Settings },
     ],
 }
 

@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { useShipmentStore } from '@/store/useShipmentStore'
 import { format } from 'date-fns'
 import { ar } from 'date-fns/locale'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { getGoodsTypeLabel, getStatusStyles, mapShipmentData } from '@/utils/shipmentUtils'
 import { shipmentService } from '@/services/shipmentService'
 import { Pagination } from '@/components/ui/Pagination'
@@ -28,7 +28,7 @@ export const ShipmentsPage = () => {
     const { shipments, deleteShipment, setShipments } = useShipmentStore()
     const [searchQuery, setSearchQuery] = useState('')
     const [filterStatus, setFilterStatus] = useState('الكل')
-    const [isLoading, setIsLoading] = useState(false)
+    const [isLoading, setIsLoading] = useState(true)
     const [page, setPage] = useState(1)
     const [hasMore, setHasMore] = useState(true)
 
@@ -38,7 +38,8 @@ export const ShipmentsPage = () => {
         completed: 0,
         canceled: 0
     })
-    const [isStatsLoading, setIsStatsLoading] = useState(false)
+    const [isStatsLoading, setIsStatsLoading] = useState(true)
+    const isFirstSearchRender = useRef(true)
 
     // Map frontend statuses to API statuses
     const statusMap = {
@@ -110,6 +111,10 @@ export const ShipmentsPage = () => {
     }, [filterStatus])
 
     useEffect(() => {
+        if (isFirstSearchRender.current) {
+            isFirstSearchRender.current = false
+            return
+        }
         const timer = setTimeout(() => {
             setPage(1)
             fetchShipments(1)

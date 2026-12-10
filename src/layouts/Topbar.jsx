@@ -8,7 +8,6 @@ import {
     Menu,
     X,
     LogOut,
-    Settings,
     ChevronDown,
     CheckCircle2,
     AlertTriangle,
@@ -402,17 +401,6 @@ export const Topbar = () => {
                                     >
                                         <User className="h-4 w-4 text-zinc-400 shrink-0" strokeWidth={1.5} />
                                         <span>الملف الشخصي</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            navigate(`/${roleRoutePrefix}/settings`)
-                                            setIsUserMenuOpen(false)
-                                        }}
-                                        className="w-full flex items-center gap-2.5 h-9 px-3 text-[13px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800 rounded-lg transition-colors duration-150 cursor-pointer"
-                                    >
-                                        <Settings className="h-4 w-4 text-zinc-400 shrink-0" strokeWidth={1.5} />
-                                        <span>الإعدادات</span>
                                     </button>
                                     <button
                                         type="button"

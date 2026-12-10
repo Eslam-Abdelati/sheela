@@ -7,13 +7,14 @@ import { useState, useEffect, useRef } from 'react'
 import { shipmentService } from '@/services/shipmentService'
 import { getGoodsTypeLabel, getStatusStyles } from '@/utils/shipmentUtils'
 import DashboardStats from './components/DashboardStats'
+import { Loading } from '@/components/ui/Loading'
 
 const numberFormatter = new Intl.NumberFormat('en-US')
 
 export const CustomerDashboard = () => {
     const { shipments = [], setShipments } = useShipmentStore()
     const { user } = useAuthStore()
-    const [isLoading, setIsLoading] = useState(false)
+    const [isLoading, setIsLoading] = useState(true)
     const [apiStats, setApiStats] = useState({
         total: 0,
         in_progress: 0,
@@ -162,7 +163,9 @@ export const CustomerDashboard = () => {
 
                     {/* Standalone Shipment Cards */}
                     <div className="flex flex-col gap-4">
-                        {shipments.length > 0 ? (
+                        {isLoading && shipments.length === 0 ? (
+                            <Loading section={true} text="جاري تحميل الشحنات" />
+                        ) : shipments.length > 0 ? (
                             shipments.slice(0, 4).map((shipment) => {
                                 const statusStyle = getStatusStyles(shipment.status)
                                 return (
@@ -330,7 +333,25 @@ export const CustomerDashboard = () => {
                         </div>
 
                         <div className="space-y-3">
-                            {apiNewBids.length > 0 ? (
+                            {isLoading && apiNewBids.length === 0 ? (
+                                <div className="space-y-3">
+                                    {[0, 1].map((i) => (
+                                        <div
+                                            key={i}
+                                            className="bg-white/[0.04] border border-white/10 rounded-xl p-4 space-y-3 animate-pulse"
+                                        >
+                                            <div className="flex justify-between items-start gap-3">
+                                                <div className="space-y-2 flex-1">
+                                                    <div className="h-4 w-28 rounded bg-white/10" />
+                                                    <div className="h-3 w-20 rounded bg-white/[0.06]" />
+                                                </div>
+                                                <div className="h-5 w-16 rounded bg-white/10" />
+                                            </div>
+                                            <div className="h-9 w-full rounded-lg bg-white/[0.08]" />
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : apiNewBids.length > 0 ? (
                                 apiNewBids.map((offer) => {
                                     const amount = parseFloat(
                                         offer.negotiatedAmount ||
