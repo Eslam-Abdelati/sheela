@@ -22,7 +22,6 @@ export const roadAlertService = {
     getActiveAlerts: async () => {
         try {
             const response = await axiosClient.get(API_ENDPOINTS.ROAD_ALERTS.GET_ACTIVE);
-            console.log(response.data);
             return response.data;
         } catch (error) {
             console.error('Get active road alerts error:', error.response?.data || error.message);

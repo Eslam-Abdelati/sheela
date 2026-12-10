@@ -173,7 +173,7 @@ export const BiddingInterface = () => {
                         <div className="flex items-center gap-3 mb-2">
                             <h1 className="text-xl md:text-2xl font-black tracking-tight">إدارة العروض</h1>
                             {shipment && (
-                                <Link to={`/customer/shipments/${shipment.id || shipment._id}`}>
+                                <Link to={`/customer/shipments/${shipment.trackingNumber || shipment.id || shipment._id}`}>
                                     <Button variant="ghost" className="h-8 px-3 text-[10px] font-bold bg-white/10 hover:bg-white/20 text-white rounded-lg border-none flex items-center gap-1.5 cursor-pointer">
                                         <FileText className="h-3.5 w-3.5" />
                                         تفاصيل الشحنة

@@ -44,7 +44,8 @@ export const ShipmentsPage = () => {
     const [apiStats, setApiStats] = useState({
         total: 0,
         in_progress: 0,
-        completed: 0
+        completed: 0,
+        canceled: 0
     })
     const [isStatsLoading, setIsStatsLoading] = useState(false)
 
@@ -112,7 +113,8 @@ export const ShipmentsPage = () => {
                 setApiStats({
                     total: statsData.totalShipments || 0,
                     in_progress: statsData.inProgressShipments || 0,
-                    completed: statsData.completedShipments || 0
+                    completed: statsData.completedShipments || 0,
+                    canceled: statsData.canceledShipments ?? statsData.cancelledShipments ?? statsData.canceled ?? 0
                 })
             }
         } catch (error) {
@@ -392,7 +394,7 @@ export const ShipmentsPage = () => {
                                                 })()}
 
                                                 <div className="flex items-center justify-center sm:justify-end flex-wrap gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                                                    <Link to={`/customer/shipments/${shipment.id}`} className="shrink-0">
+                                                    <Link to={`/customer/shipments/${shipment.trackingNumber || shipment.id}`} className="shrink-0">
                                                         <button className="h-10 px-6 min-w-[110px] flex items-center justify-center gap-2 rounded-xl text-[10px] md:text-[11px] font-black text-brand-primary bg-brand-primary/5 hover:bg-brand-primary/10 transition-all group border-2 border-brand-primary/5 hover:border-brand-primary/10 shadow-sm">
                                                             <FileText className="h-3.5 w-3.5 group-hover:scale-110 transition-transform" />
                                                             التفاصيل

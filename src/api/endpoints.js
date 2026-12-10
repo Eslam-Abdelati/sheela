@@ -20,7 +20,7 @@ export const API_ENDPOINTS = {
     SHIPMENT: {
         CREATE: '/shipments',
         SEARCH: '/shipments/me/search',
-        GET_DETAILS: (id) => `/shipments/${id}`,
+        GET_DETAILS: (trackingNumber) => `/shipments/${trackingNumber}`,
         AVAILABLE: '/shipments/available',
         ASSIGNED: '/shipments/assigned',
         UPDATE: (id) => `/shipments/${id}`,

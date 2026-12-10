@@ -26,7 +26,6 @@ export const DashboardLayout = ({ children }) => {
             try {
                 const profileData = await authService.getProfile()
                 const userData = profileData.data || profileData
-                // console.log('Extracted User Data for Store:', userData)
                 dispatch(updateUserAction(userData))
                 setHasSynced(true)
             } catch (error) {

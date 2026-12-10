@@ -17,7 +17,8 @@ export const CustomerDashboard = () => {
     const [apiStats, setApiStats] = useState({
         total: 0,
         in_progress: 0,
-        completed: 0
+        completed: 0,
+        canceled: 0
     })
     const [apiNewBids, setApiNewBids] = useState([])
     const [apiError, setApiError] = useState(null)
@@ -58,7 +59,8 @@ export const CustomerDashboard = () => {
                 setApiStats({
                     total: statsData.totalShipments || 0,
                     in_progress: statsData.inProgressShipments || 0,
-                    completed: statsData.completedShipments || 0
+                    completed: statsData.completedShipments || 0,
+                    canceled: statsData.canceledShipments ?? statsData.cancelledShipments ?? statsData.canceled ?? 0
                 })
             }
 
@@ -125,17 +127,24 @@ export const CustomerDashboard = () => {
             {/* Main Content Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 {/* 1. Recent Shipments (Main 2/3 Column on Desktop) */}
-                <section className="order-2 lg:order-1 lg:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none overflow-hidden">
+                <section className="order-2 lg:order-1 lg:col-span-2 bg-zinc-100/75 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-zinc-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
                     {/* Section Header */}
-                    <div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6 sm:py-5 border-b border-zinc-100 dark:border-zinc-800/80">
+                    <div className="flex items-center justify-between gap-4 px-1">
                         <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-[10px] bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700/60 flex items-center justify-center text-zinc-600 dark:text-zinc-300 shrink-0">
+                            <div className="h-9 w-9 rounded-[10px] bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
                                 <Truck className="h-4 w-4" strokeWidth={1.5} />
                             </div>
                             <div>
-                                <h2 className="text-base sm:text-lg leading-[1.35] !font-semibold text-zinc-900 dark:text-zinc-100">
-                                    أحدث الشحنات
-                                </h2>
+                                <div className="flex items-center gap-2">
+                                    <h2 className="text-base sm:text-lg leading-[1.35] !font-semibold text-zinc-900 dark:text-zinc-100">
+                                        أحدث الشحنات
+                                    </h2>
+                                    {shipments.length > 0 && (
+                                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700/60 px-2 py-0.5 rounded-md tabular-nums">
+                                            {numberFormatter.format(Math.min(shipments.length, 4))}
+                                        </span>
+                                    )}
+                                </div>
                                 <p className="text-[13px] font-normal text-zinc-500 dark:text-zinc-400">
                                     آخر الطلبات المسجّلة وحالتها الحالية
                                 </p>
@@ -151,20 +160,20 @@ export const CustomerDashboard = () => {
                         </Link>
                     </div>
 
-                    {/* Shipments List */}
-                    <div className="p-4 sm:p-6 flex flex-col gap-4">
+                    {/* Standalone Shipment Cards */}
+                    <div className="flex flex-col gap-4">
                         {shipments.length > 0 ? (
                             shipments.slice(0, 4).map((shipment) => {
                                 const statusStyle = getStatusStyles(shipment.status)
                                 return (
                                     <article
                                         key={shipment.id}
-                                        className="bg-zinc-50/60 dark:bg-zinc-800/40 border border-zinc-200/70 dark:border-zinc-800 rounded-xl p-4 sm:p-5 hover:bg-white dark:hover:bg-zinc-800/70 hover:border-zinc-300/90 dark:hover:border-zinc-700 transition-colors duration-150 flex flex-col gap-4"
+                                        className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors duration-150 flex flex-col gap-4"
                                     >
-                                        {/* Top Row: ID, Goods Type, and Status */}
+                                        {/* Card Header: ID, Goods Type, and Status */}
                                         <div className="flex flex-wrap justify-between items-center gap-3">
                                             <div className="flex items-center gap-3 min-w-0">
-                                                <div className="h-9 w-9 rounded-[10px] bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700/70 text-zinc-500 dark:text-zinc-400 flex items-center justify-center shrink-0">
+                                                <div className="h-9 w-9 rounded-[10px] bg-zinc-50 dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700/60 text-zinc-500 dark:text-zinc-400 flex items-center justify-center shrink-0">
                                                     <Package className="h-4 w-4" strokeWidth={1.5} />
                                                 </div>
                                                 <div className="min-w-0">
@@ -186,7 +195,7 @@ export const CustomerDashboard = () => {
                                                     statusStyle.bg,
                                                     statusStyle.text,
                                                     statusStyle.border,
-                                                    'dark:bg-zinc-900 dark:border-zinc-700'
+                                                    'dark:bg-zinc-800/80 dark:border-zinc-700'
                                                 )}
                                             >
                                                 <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', statusStyle.dot)} />
@@ -194,8 +203,8 @@ export const CustomerDashboard = () => {
                                             </span>
                                         </div>
 
-                                        {/* Middle Row: Signature Route Line */}
-                                        <div className="bg-white dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-zinc-800 rounded-[10px] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                                        {/* Recessed Route Strip */}
+                                        <div className="bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-800 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 mb-1">
                                                     <span className="h-2 w-2 rounded-full bg-brand-primary shrink-0" />
@@ -226,8 +235,8 @@ export const CustomerDashboard = () => {
                                             </div>
                                         </div>
 
-                                        {/* Bottom Row: Weight, Bids Count & Details Action */}
-                                        <div className="flex items-center justify-between gap-4 pt-1">
+                                        {/* Card Footer: Weight, Bids Count & Details Action */}
+                                        <div className="flex items-center justify-between gap-4 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
                                             <div className="flex items-center gap-4 text-[13px] tabular-nums">
                                                 <div className="flex items-center gap-1.5">
                                                     <span className="text-zinc-500 dark:text-zinc-400">الوزن:</span>
@@ -251,8 +260,8 @@ export const CustomerDashboard = () => {
                                             </div>
 
                                             <Link
-                                                to={`/customer/shipments/${shipment.id}`}
-                                                className="inline-flex items-center justify-center h-9 px-4 rounded-lg text-[13px] font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 hover:text-zinc-950 dark:hover:text-white transition-colors duration-150 shrink-0"
+                                                to={`/customer/shipments/${shipment.trackingNumber || shipment.id}`}
+                                                className="inline-flex items-center justify-center h-9 px-4 rounded-lg text-[13px] font-medium text-zinc-700 dark:text-zinc-200 bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-950 dark:hover:text-white transition-colors duration-150 shrink-0"
                                             >
                                                 التفاصيل
                                             </Link>
@@ -261,8 +270,8 @@ export const CustomerDashboard = () => {
                                 )
                             })
                         ) : (
-                            <div className="py-12 px-6 text-center flex flex-col items-center justify-center bg-zinc-50/70 dark:bg-zinc-800/30 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-700">
-                                <div className="h-11 w-11 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center text-zinc-400 mb-3">
+                            <div className="py-12 px-6 text-center flex flex-col items-center justify-center bg-white dark:bg-zinc-900 rounded-2xl border border-dashed border-zinc-300/80 dark:border-zinc-700">
+                                <div className="h-11 w-11 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center text-zinc-400 mb-3">
                                     <Box className="h-5 w-5" strokeWidth={1.5} />
                                 </div>
                                 <h3 className="text-sm !font-semibold text-zinc-900 dark:text-zinc-100 mb-1">
@@ -282,10 +291,10 @@ export const CustomerDashboard = () => {
                         )}
 
                         {shipments.length > 0 && (
-                            <div className="flex justify-center pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                            <div className="flex justify-center pt-1">
                                 <Link
                                     to="/customer/shipments"
-                                    className="inline-flex items-center gap-1.5 py-1 text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-brand-primary dark:hover:text-brand-primary transition-colors duration-150"
+                                    className="inline-flex items-center gap-1.5 py-2 px-4 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-brand-primary dark:hover:text-brand-primary hover:bg-white/80 dark:hover:bg-zinc-900/60 transition-colors duration-150"
                                 >
                                     <span>عرض كل الشحنات</span>
                                     <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />

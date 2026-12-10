@@ -27,11 +27,13 @@ import { getGoodsTypeLabel, getStatusStyles, mapShipmentData } from '@/utils/shi
 import { useState, useEffect } from 'react'
 import { shipmentService } from '@/services/shipmentService'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useShipmentStore } from '@/store/useShipmentStore'
 
 export const ShipmentDetailsPage = () => {
     const { id } = useParams()
     const navigate = useNavigate()
     const { role } = useAuthStore()
+    const { shipments = [] } = useShipmentStore()
     const [shipment, setShipment] = useState(null)
     const [isLoading, setIsLoading] = useState(true)
     const [score, setScore] = useState(1)
@@ -42,10 +44,12 @@ export const ShipmentDetailsPage = () => {
     const fetchShipment = async () => {
         setIsLoading(true)
         try {
-            const data = await shipmentService.getShipmentById(id)
+            const matched = shipments.find(
+                (s) => String(s.id) === String(id) || String(s._id) === String(id)
+            )
+            const lookupKey = matched?.trackingNumber || id
+            const data = await shipmentService.getShipmentById(lookupKey)
             setShipment(mapShipmentData(data))
-            console.log(data);
-
         } catch (error) {
             console.error('Failed to fetch shipment details:', error)
         } finally {
@@ -63,7 +67,6 @@ export const ShipmentDetailsPage = () => {
     const handleReviewSubmit = async () => {
         try {
             setIsSubmittingReview(true)
-            console.log('Identifiers:', { trackingNumber: shipment?.trackingNumber, _id: shipment?._id, id: shipment?.id, paramsId: id, acceptedOfferId: acceptedOffer?.id });
             await shipmentService.submitReview(shipment?.id || id, { score, comment })
             toast.success('تم إرسال تقييمك بنجاح')
             setIsReviewed(true)
@@ -142,7 +145,7 @@ export const ShipmentDetailsPage = () => {
                                     </button>
                                 )}
                                 <button
-                                    onClick={() => navigate(`/customer/tracking/${shipment.id}`)}
+                                    onClick={() => navigate(`/customer/tracking/${shipment.trackingNumber || shipment.id}`)}
                                     className="flex items-center justify-center gap-1.5 px-5 h-9 md:h-10 rounded-xl text-[10px] md:text-xs font-black text-white bg-brand-primary hover:bg-orange-600 shadow-lg shadow-brand-primary/20 transition-all active:scale-95 cursor-pointer"
                                 >
                                     تتبع المسار

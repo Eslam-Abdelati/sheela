@@ -48,7 +48,6 @@ export const shipmentService = {
                 result.data = result.data.map(mapShipmentData);
             }
 
-            // console.log('Processed Shipments:', result);
             return result;
         } catch (error) {
             const errorData = error.response?.data;
@@ -85,7 +84,6 @@ export const shipmentService = {
         try {
             const response = await axiosClient.post(API_ENDPOINTS.SHIPMENT.AVAILABLE, {}, { params });
             const result = response.data;
-            // console.log(result);
 
             // Automatically map the shipments
             if (result.status && result.data?.shipments) {
@@ -108,7 +106,6 @@ export const shipmentService = {
         try {
             const response = await axiosClient.get(API_ENDPOINTS.SHIPMENT.ASSIGNED, { params });
             const result = response.data;
-            // console.log('Assigned shipments:', result);
             // Automatically map the shipments
             if (result.status && result.data?.shipments) {
                 result.data.shipments = result.data.shipments.map(mapShipmentData);
@@ -167,8 +164,6 @@ export const shipmentService = {
     getShipmentStats: async () => {
         try {
             const response = await axiosClient.get(API_ENDPOINTS.SHIPMENT.ME_STATS);
-            console.log(response.data);
-
             return response.data;
         } catch (error) {
             console.error('Get shipment stats error:', error.response?.data || error.message);
@@ -265,7 +260,6 @@ export const shipmentService = {
      */
     submitReview: async (shipmentId, reviewData) => {
         try {
-            console.log('Submitting review for ID:', shipmentId);
             // Strictly using 'score' and 'comment' only, as the backend rejects 'rating'
             const payload = {
                 score: Number(reviewData.score || reviewData.rating),
@@ -284,8 +278,6 @@ export const shipmentService = {
     getNewBids: async () => {
         try {
             const response = await axiosClient.get(API_ENDPOINTS.BIDS.NEW);
-            console.log('Offers Data fetched:', response.data);
-
             return response.data;
         } catch (error) {
             console.error('Get new bids error:', error.response?.data || error.message);

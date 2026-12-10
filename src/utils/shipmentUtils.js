@@ -30,10 +30,13 @@ export const mapShipmentData = (s) => {
         'canceled': 'ملغي',
     };
 
+    const trackingNumber = s.trackingNumber || s.tracking_number || null;
+
     return {
         ...s,
+        trackingNumber,
         // use trackingNumber for display if available, otherwise fallback to id
-        displayId: s.trackingNumber || (s.id ? `SH-${s.id}` : (s._id ? `SH-${s._id.substr(-6)}` : '---')),
+        displayId: trackingNumber || (s.id ? `SH-${s.id}` : (s._id ? `SH-${s._id.substr(-6)}` : '---')),
         status_original: s.status,
         status: backendToFrontendStatus[s.status] || s.status,
         createdAt: s.createDateTime || s.createdAt || s.created_at || new Date().toISOString(),

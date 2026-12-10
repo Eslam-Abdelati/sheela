@@ -623,7 +623,6 @@ export const DriverDashboard = () => {
                                                 }
                                                 try {
                                                     setIsConfirmingDelivery(true);
-                                                    console.log(`Confirming Delivery for ${selectedShipmentId} with OTP: ${otpValue}`);
                                                     await shipmentService.confirmDelivery(selectedShipmentId, { otp: otpValue });
                                                     toast.success('تم التسليم بنجاح');
                                                     setIsOtpModalOpen(false);

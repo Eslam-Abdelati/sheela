@@ -46,12 +46,6 @@ export const DriverShipmentDetails = () => {
     const [negotiateAmount, setNegotiateAmount] = useState('');
 
     useEffect(() => {
-        if (shipment) {
-            console.log("🛠️ DEBUG: Original Status:", shipment.status_original);
-        }
-    }, [shipment]);
-
-    useEffect(() => {
         fetchShipmentDetails();
     }, [id]);
 
@@ -66,7 +60,6 @@ export const DriverShipmentDetails = () => {
             setLoading(true);
             const data = await shipmentService.getShipmentById(id);
             setShipment(data.status_original ? data : mapShipmentData(data));
-            console.log('Shipment Data:', data);
             setError(null);
         } catch (err) {
             console.error('Fetch error:', err);

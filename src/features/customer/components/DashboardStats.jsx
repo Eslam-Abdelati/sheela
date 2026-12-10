@@ -1,5 +1,5 @@
 import React from 'react'
-import { Package, Truck, CheckCircle2 } from 'lucide-react'
+import { Package, Truck, CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { motion } from 'framer-motion'
 
@@ -30,11 +30,19 @@ const DashboardStats = ({ statsData, isLoading }) => {
             icon: CheckCircle2,
             dotClass: 'bg-emerald-600 dark:bg-emerald-500',
             highlight: false
+        },
+        {
+            label: 'الشحنات الملغاة',
+            value: statsData?.canceled ?? 0,
+            meta: 'طلبات تم إلغاؤها',
+            icon: XCircle,
+            dotClass: 'bg-red-600 dark:bg-red-500',
+            highlight: false
         }
     ]
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {stats.map((stat, i) => (
                 <motion.div
                     key={stat.label}
