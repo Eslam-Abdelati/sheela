@@ -1,22 +1,9 @@
-import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Send,
-  MessageSquare,
-  Clock,
-  Globe,
-  ChevronRight,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { useState } from "react";
+import { Mail, Phone, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
 import { SimpleFooter } from "@/components/SimpleFooter";
 import { PublicNavbar } from "@/components/PublicNavbar";
 import { authService } from "@/services/authService";
+import { Loading } from "@/components/ui/Loading";
 
 export const ContactPage = () => {
   const [formStatus, setFormStatus] = useState(null);
@@ -45,7 +32,6 @@ export const ContactPage = () => {
     try {
       await authService.submitContact(formData);
       setFormStatus("success");
-      // Reset form
       setFormData({
         full_name: "",
         email: "",
@@ -55,7 +41,7 @@ export const ContactPage = () => {
       setTimeout(() => setFormStatus(null), 8000);
     } catch (error) {
       setErrorMessage(
-        error.message || "حدث خطأ أثناء إرسال الرسالة، يرجى المحاولة لاحقاً",
+        error.message || "تعذّر إرسال الرسالة، يرجى المحاولة مرة أخرى",
       );
     } finally {
       setIsLoading(false);
@@ -64,164 +50,126 @@ export const ContactPage = () => {
 
   const contactInfo = [
     {
-      title: "راسلنا مباشرة",
+      title: "البريد الإلكتروني",
       info: "noreplymailer4@gmail.com",
+      href: "mailto:noreplymailer4@gmail.com",
       icon: Mail,
-      color: "bg-lp-primary/10 text-lp-primary",
     },
     {
-      title: "اتصل بنا",
+      title: "الهاتف",
       info: "+20 120 872 3809",
+      href: "tel:+201208723809",
       icon: Phone,
-      color: "bg-lp-secondary/10 text-lp-secondary",
     },
   ];
 
   return (
     <div
-      className="min-h-screen bg-lp-background font-cairo text-right"
+      className="min-h-screen bg-[#faf8f5] font-cairo text-start"
       dir="rtl"
     >
       <PublicNavbar />
-      {/* Header Section */}
-      <div className="relative bg-lp-on-background py-24 overflow-hidden">
-        <div className="absolute inset-0 bg-lp-gradient bg-gradient-to-l from-lp-on-background/90 via-lp-on-background/40 to-transparent"></div>
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="text-center max-w-2xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-lp-primary-fixed text-[10px] font-bold uppercase tracking-widest mb-6 border border-white/5 backdrop-blur-sm"
-            >
-              <MessageSquare className="h-3 w-3 text-lp-primary" />
-              نحن هنا لمساعدتك
-            </motion.div>
-            <motion.h1
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.1 }}
-              className="text-xl lg:text-2xl font-black text-white mb-6 leading-tight"
-            >
-              تواصل مع فريق شحنتي
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="text-white/60 text-lg font-normal leading-relaxed"
-            >
-              نسعى دائماً لتوفير أفضل تجربة ، فريقنا جاهز للرد على استفساراتك
-              على مدار الساعة.
-            </motion.p>
-          </div>
-        </div>
-      </div>
 
-      {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto px-0 sm:px-6 pt-10 pb-20 sm:pt-20 sm:pb-32 -mt-10 relative z-20">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Contact Cards */}
-          <div className="lg:col-span-1 space-y-4">
-            {contactInfo.map((item, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="bg-white p-6 sm:p-8 rounded-none sm:rounded-[2.5rem] border-x-0 sm:border border-lp-outline-variant/15 shadow-none sm:shadow-xl shadow-slate-200/40 hover:-translate-y-1 transition-all duration-300 group"
+      {/* Header Section */}
+      <header className="bg-[#18181b] py-16 sm:py-20 border-b border-zinc-800">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-4">
+          <h1 className="text-2xl sm:text-4xl leading-[1.35] !font-semibold text-white">
+            تواصل مع فريق شحنتي
+          </h1>
+          <p className="text-zinc-400 text-sm sm:text-base font-normal max-w-xl mx-auto leading-[1.7]">
+            أرسل استفسارك أو ملاحظتك حول الشحنات والخدمات، وسيرد عليك فريق الدعم خلال ساعات العمل.
+          </p>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          {/* Contact Info Column */}
+          <aside className="lg:col-span-1 space-y-4">
+            {contactInfo.map((item) => (
+              <a
+                key={item.title}
+                href={item.href}
+                className="block bg-white p-5 rounded-2xl border border-zinc-300/80 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:border-zinc-400/80 transition-colors duration-150 space-y-3"
               >
-                <div
-                  className={`h-12 w-12 rounded-2xl ${item.color} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}
-                >
-                  <item.icon className="h-6 w-6" />
+                <div className="h-10 w-10 rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-brand-primary flex items-center justify-center">
+                  <item.icon className="h-5 w-5" strokeWidth={1.5} />
                 </div>
-                <h3 className="text-lg font-bold text-lp-on-background mb-3">
-                  {item.title}
-                </h3>
-                <p
-                  className="text-lp-on-surface-variant font-medium tracking-wide text-right"
-                  style={{ direction: "ltr" }}
-                >
-                  {item.info}
-                </p>
-                {item.info2 && (
-                  <p
-                    className="text-lp-on-surface-variant font-bold tracking-wide mt-1 text-right"
-                    style={{ direction: "ltr" }}
-                  >
-                    {item.info2}
+                <div className="space-y-1">
+                  <h2 className="text-sm !font-semibold text-zinc-900">
+                    {item.title}
+                  </h2>
+                  <p className="text-sm font-normal text-zinc-600 tabular-nums">
+                    <bdi dir="ltr">{item.info}</bdi>
                   </p>
-                )}
-              </motion.div>
+                </div>
+              </a>
             ))}
 
             {/* Working Hours Card */}
-            <div className="bg-lp-on-background border-x-0 sm:border border-lp-outline-variant/10 p-6 sm:p-8 rounded-none sm:rounded-[2.5rem] text-white overflow-hidden relative group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-lp-primary/10 rounded-full -translate-x-10 -translate-y-10"></div>
-              <div className="relative z-10">
-                <Clock className="h-10 w-10 text-lp-primary/50 mb-4" />
-                <h4 className="text-lg font-bold mb-4">ساعات العمل</h4>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center font-medium text-white/60">
-                    <span>الأحد - الخميس</span>
-                    <span className="text-white">9 ص - 6 م</span>
-                  </div>
-                  <div className="flex justify-between items-center font-medium text-white/60">
-                    <span>الجمعة والسبت</span>
-                    <span className="text-lp-primary">مغلق للراحة</span>
-                  </div>
+            <div className="bg-[#18181b] border border-zinc-800 p-5 rounded-2xl text-white space-y-4">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
+                <Clock className="h-4 w-4 text-brand-primary shrink-0" strokeWidth={1.5} />
+                <h2 className="text-sm !font-semibold text-white">ساعات العمل</h2>
+              </div>
+              <div className="space-y-2.5 text-[13px]">
+                <div className="flex justify-between items-center text-zinc-400">
+                  <span>الأحد – الخميس</span>
+                  <span className="text-zinc-100 font-medium tabular-nums">
+                    9 ص – 6 م
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-zinc-400">
+                  <span>الجمعة والسبت</span>
+                  <span className="text-orange-300 font-medium">عطلة أسبوعية</span>
                 </div>
               </div>
             </div>
-          </div>
+          </aside>
 
-          {/* Contact Form Area */}
-          <div className="lg:col-span-2">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="bg-white rounded-none sm:rounded-[3rem] shadow-none sm:shadow-2xl shadow-slate-200/40 p-6 sm:p-10 md:p-16 border-x-0 sm:border border-lp-outline-variant/15 h-full"
-            >
-              <div className="mb-10">
-                <h2 className="text-2xl font-bold text-lp-on-background mb-3 text-right">
-                  أرسل لنا رسالة
-                </h2>
-                <p className="text-lp-on-surface-variant font-normal text-right leading-relaxed">
-                  سنقوم بالرد عليك خلال أقل من 12 ساعة عمل.
-                </p>
-              </div>
+          {/* Contact Form Card */}
+          <section className="lg:col-span-2 bg-white rounded-2xl border border-zinc-300/80 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-6 py-4 bg-zinc-100/80 border-b border-zinc-200/80">
+              <h2 className="text-base !font-semibold text-zinc-900">
+                أرسل رسالة
+              </h2>
+              <p className="text-[13px] font-normal text-zinc-600 mt-0.5">
+                نرد على الرسائل خلال أقل من 12 ساعة عمل
+              </p>
+            </div>
 
+            <div className="p-6 sm:p-8">
               {formStatus === "success" ? (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="bg-emerald-50 border border-emerald-100 p-10 rounded-[2.5rem] text-center"
-                >
-                  <div className="h-20 w-20 bg-emerald-500 rounded-full flex items-center justify-center text-white mx-auto mb-6 shadow-xl shadow-emerald-500/20">
-                    <Send className="h-10 w-10" />
+                <div className="bg-emerald-50/80 border border-emerald-200/80 p-8 rounded-xl text-center space-y-3">
+                  <div className="h-12 w-12 bg-emerald-600 rounded-xl flex items-center justify-center text-white mx-auto">
+                    <CheckCircle2 className="h-6 w-6" strokeWidth={1.5} />
                   </div>
-                  <h3 className="text-2xl font-black text-emerald-900 mb-2">
-                    تم الإرسال بنجاح!
+                  <h3 className="text-lg !font-semibold text-emerald-950">
+                    تم إرسال رسالتك
                   </h3>
-                  <p className="text-emerald-700 font-bold">
-                    شكراً لتواصلك مع شحنتي، سنرد عليك في أقرب وقت ممكن.
+                  <p className="text-sm font-normal text-emerald-800 leading-[1.6]">
+                    شكراً لتواصلك مع شحنتي، سيتواصل معك فريق الدعم قريباً.
                   </p>
-                </motion.div>
+                </div>
               ) : (
                 <form
                   onSubmit={handleSubmit}
-                  className="grid grid-cols-1 md:grid-cols-2 gap-6"
+                  className="grid grid-cols-1 md:grid-cols-2 gap-5"
                 >
                   {errorMessage && (
-                    <div className="md:col-span-2 bg-rose-50 border border-rose-100 p-4 rounded-xl flex items-center gap-3 text-rose-600 animate-shake">
-                      <AlertCircle className="h-5 w-5 shrink-0" />
-                      <p className="text-sm font-bold">{errorMessage}</p>
+                    <div className="md:col-span-2 bg-red-50 border border-red-200/80 p-3.5 rounded-xl flex items-start gap-2.5 text-red-700">
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                      <p className="text-[13px] font-medium">{errorMessage}</p>
                     </div>
                   )}
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-lp-on-surface-variant block pr-1 text-right">
-                      الأسم بالكامل
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="full_name"
+                      className="text-[13px] font-medium text-zinc-700 block"
+                    >
+                      الاسم بالكامل
                     </label>
                     <input
                       id="full_name"
@@ -229,44 +177,57 @@ export const ContactPage = () => {
                       required
                       value={formData.full_name}
                       onChange={handleInputChange}
-                      className="w-full h-14 bg-lp-surface/50 border-2 border-lp-outline-variant/20 rounded-2xl px-6 font-bold text-sm outline-none focus:border-lp-primary focus:bg-white transition-all text-right"
-                      placeholder="ادخل اسمك هنا"
+                      placeholder="الاسم الكامل"
+                      className="w-full h-11 bg-zinc-50 border border-zinc-200/90 rounded-[10px] px-3.5 text-sm font-normal text-zinc-900 placeholder:text-zinc-400 outline-none focus:bg-white focus:border-zinc-400 transition-colors duration-150"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-lp-on-surface-variant block pr-1 text-right">
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="email"
+                      className="text-[13px] font-medium text-zinc-700 block"
+                    >
                       البريد الإلكتروني
                     </label>
                     <input
                       id="email"
                       type="email"
+                      dir="ltr"
                       required
                       value={formData.email}
                       onChange={handleInputChange}
-                      className="w-full h-14 bg-lp-surface/50 border-2 border-lp-outline-variant/20 rounded-2xl px-6 font-bold text-sm outline-none focus:border-lp-primary focus:bg-white transition-all text-right"
                       placeholder="email@example.com"
+                      className="w-full h-11 bg-zinc-50 border border-zinc-200/90 rounded-[10px] px-3.5 text-sm font-normal text-zinc-900 placeholder:text-zinc-400 outline-none focus:bg-white focus:border-zinc-400 transition-colors duration-150 text-end"
                     />
                   </div>
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-sm font-bold text-lp-on-surface-variant block pr-1 text-right">
+
+                  <div className="md:col-span-2 space-y-1.5">
+                    <label
+                      htmlFor="subject"
+                      className="text-[13px] font-medium text-zinc-700 block"
+                    >
                       الموضوع
                     </label>
                     <select
                       id="subject"
                       value={formData.subject}
                       onChange={handleInputChange}
-                      className="w-full h-14 bg-lp-surface/50 border-2 border-lp-outline-variant/20 rounded-2xl px-6 font-bold text-sm outline-none focus:border-lp-primary focus:bg-white transition-all text-right appearance-none cursor-pointer"
+                      className="w-full h-11 bg-zinc-50 border border-zinc-200/90 rounded-[10px] px-3.5 text-sm font-normal text-zinc-900 outline-none focus:bg-white focus:border-zinc-400 transition-colors duration-150 cursor-pointer"
                     >
                       <option value="general">استفسار عام</option>
                       <option value="technical">مشكلة تقنية</option>
-                      <option value="partner">شريك لوجستي (كابتن/شركة)</option>
+                      <option value="partner">شريك نقل (كابتن أو شركة)</option>
                       <option value="complaint">بلاغ عن شحنة</option>
                       <option value="other">أخرى</option>
                     </select>
                   </div>
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-sm font-bold text-lp-on-surface-variant block pr-1 text-right">
-                      رسالتك
+
+                  <div className="md:col-span-2 space-y-1.5">
+                    <label
+                      htmlFor="message"
+                      className="text-[13px] font-medium text-zinc-700 block"
+                    >
+                      الرسالة
                     </label>
                     <textarea
                       id="message"
@@ -274,34 +235,31 @@ export const ContactPage = () => {
                       rows={5}
                       value={formData.message}
                       onChange={handleInputChange}
-                      className="w-full bg-lp-surface/50 border-2 border-lp-outline-variant/20 rounded-[2rem] px-6 py-5 font-bold text-sm outline-none focus:border-lp-primary focus:bg-white transition-all text-right resize-none"
-                      placeholder="اكتب استفسارك بالتفصيل هنا..."
-                    ></textarea>
+                      placeholder="اكتب استفسارك بالتفصيل"
+                      className="w-full bg-zinc-50 border border-zinc-200/90 rounded-xl p-3.5 text-sm font-normal text-zinc-900 placeholder:text-zinc-400 outline-none focus:bg-white focus:border-zinc-400 transition-colors duration-150 resize-none leading-[1.6]"
+                    />
                   </div>
 
-                  <div className="md:col-span-2 pt-4 flex justify-center">
-                    <Button
+                  <div className="md:col-span-2 pt-1">
+                    <button
                       type="submit"
-                      size="lg"
                       disabled={isLoading}
-                      className="h-16 px-16 rounded-2xl bg-lp-primary hover:bg-lp-primary/90 text-white font-black text-lg shadow-xl shadow-lp-primary/20 transition-all hover:-translate-y-1 hover:scale-105 duration-300 disabled:opacity-70 disabled:cursor-not-allowed group"
+                      className="w-full sm:w-auto sm:min-w-[180px] h-11 px-6 rounded-[10px] bg-brand-primary hover:bg-[#e54900] disabled:opacity-60 text-white text-sm font-medium flex items-center justify-center transition-colors duration-150 active:scale-[0.98] cursor-pointer"
                     >
                       {isLoading ? (
-                        <div className="flex items-center justify-center">
-                          <Loader2 className="h-6 w-6 animate-spin" />
-                        </div>
+                        <Loading minimal={true} className="text-white" />
                       ) : (
-                        "إرسال"
+                        "إرسال الرسالة"
                       )}
-                    </Button>
+                    </button>
                   </div>
                 </form>
               )}
-            </motion.div>
-          </div>
+            </div>
+          </section>
         </div>
-      </div>
-      {/* Footer */}
+      </main>
+
       <SimpleFooter />
     </div>
   );

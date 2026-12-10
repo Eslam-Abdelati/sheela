@@ -1,311 +1,436 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
-    AlertTriangle, MessageSquare, Package,
-    Send, CheckCircle2, ChevronRight,
-    HelpCircle, ShieldAlert, Clock,
-    Image as ImageIcon, UploadCloud, Camera, Trash2
-} from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
-import { toast } from 'react-hot-toast';
-import { cn } from '@/utils/cn';
+    AlertTriangle,
+    MessageSquare,
+    CheckCircle2,
+    HelpCircle,
+    UploadCloud,
+    Camera,
+    Trash2,
+    ChevronLeft
+} from 'lucide-react'
+import { toast } from 'react-hot-toast'
+import { cn } from '@/utils/cn'
+import { Loading } from '@/components/ui/Loading'
+
+const RECENT_REPORTS = [
+    { id: '123', status: 'قيد المراجعة', date: '2024-03-10' },
+    { id: '122', status: 'تم الحل', date: '2024-03-05' }
+]
 
 export const ReportIssuePage = () => {
-    const [submitting, setSubmitting] = useState(false);
-    const [submitted, setSubmitted] = useState(false);
+    const [submitting, setSubmitting] = useState(false)
+    const [submitted, setSubmitted] = useState(false)
     const [formData, setFormData] = useState({
         type: '',
         description: '',
         shipmentId: '',
-        image: null,
-    });
-    const [imagePreview, setImagePreview] = useState(null);
-    const [errors, setErrors] = useState({});
+        image: null
+    })
+    const [imagePreview, setImagePreview] = useState(null)
+    const [errors, setErrors] = useState({})
 
     const handleImageChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            if (file.size > 5 * 1024 * 1024) {
-                toast.error('حجم الصورة يجب أن يكون أقل من 5 ميجابايت');
-                return;
-            }
-            setFormData({ ...formData, image: file });
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setImagePreview(reader.result);
-            };
-            reader.readAsDataURL(file);
+        const file = e.target.files?.[0]
+        if (!file) return
+
+        if (file.size > 5 * 1024 * 1024) {
+            toast.error('يجب أن يكون حجم الصورة أقل من 5 ميجابايت')
+            return
         }
-    };
+        setFormData((prev) => ({ ...prev, image: file }))
+        const reader = new FileReader()
+        reader.onloadend = () => {
+            setImagePreview(reader.result)
+        }
+        reader.readAsDataURL(file)
+    }
 
     const removeImage = () => {
-        setFormData({ ...formData, image: null });
-        setImagePreview(null);
-    };
+        setFormData((prev) => ({ ...prev, image: null }))
+        setImagePreview(null)
+    }
 
     const validate = () => {
-        let newErrors = {};
+        const newErrors = {}
         if (!formData.type) {
-            newErrors.type = 'يرجى اختيار نوع المشكلة';
+            newErrors.type = 'يرجى اختيار نوع المشكلة'
         }
-        if (!formData.description || formData.description.length < 10) {
-            newErrors.description = 'يرجى كتابة وصف لا يقل عن 10 أحرف';
+        if (!formData.description || formData.description.trim().length < 10) {
+            newErrors.description = 'يرجى كتابة وصف لا يقل عن 10 أحرف'
         }
-        if (formData.type === 'مشكلة في شحنة' && !formData.shipmentId) {
-            newErrors.shipmentId = 'رقم الشحنة مطلوب عند اختيار مشكلة في شحنة';
+        if (formData.type === 'مشكلة في شحنة' && !formData.shipmentId.trim()) {
+            newErrors.shipmentId = 'رقم الشحنة مطلوب عند اختيار مشكلة في شحنة'
         }
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
+        setErrors(newErrors)
+        return Object.keys(newErrors).length === 0
+    }
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!validate()) return;
+        e.preventDefault()
+        if (!validate()) return
 
-        setSubmitting(true);
-        // التظاهر بإرسال البيانات
+        setSubmitting(true)
         try {
-            await new Promise(r => setTimeout(r, 1500));
-            setSubmitted(true);
-            toast.success('تم إرسال بلاغك بنجاح');
-        } catch (error) {
-            toast.error('حدث خطأ أثناء الإرسال');
+            await new Promise((r) => setTimeout(r, 1500))
+            setSubmitted(true)
+            toast.success('تم إرسال البلاغ')
+        } catch {
+            toast.error('تعذّر إرسال البلاغ، حاول مرة أخرى')
         } finally {
-            setSubmitting(false);
+            setSubmitting(false)
         }
-    };
+    }
 
     if (submitted) {
         return (
-            <div className="max-w-2xl mx-auto py-20 text-center animate-in fade-in zoom-in duration-500">
-                <div className="h-24 w-24 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-xl shadow-emerald-500/10">
-                    <CheckCircle2 className="h-12 w-12" />
+            <div
+                className="max-w-lg mx-auto my-10 bg-white dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 text-center shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none font-cairo space-y-5"
+                dir="rtl"
+            >
+                <div className="h-12 w-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="h-6 w-6" strokeWidth={1.5} />
                 </div>
-                <h2 className="text-3xl font-black text-slate-900 mb-4">تم استلام بلاغك!</h2>
-                <p className="text-slate-500 font-bold mb-10 leading-relaxed text-right">
-                    فريق الدعم الفني والنزاعات سيبدأ في مراجعة المشكلة خلال أقل من 12 ساعة.
-                    سنقوم بالتواصل معك عبر الإشعارات أو الهاتف في حال احتجنا لمزيد من التفاصيل.
-                </p>
-                <Button onClick={() => window.history.back()} className="rounded-2xl h-14 px-10 bg-slate-900 text-white font-black">
-                    العودة للوحة التحكم
-                </Button>
+                <div className="space-y-2">
+                    <h2 className="text-xl !font-semibold text-zinc-900 dark:text-zinc-100">
+                        تم استلام البلاغ
+                    </h2>
+                    <p className="text-sm font-normal text-zinc-600 dark:text-zinc-400 leading-[1.7]">
+                        سيراجع فريق الدعم الفني المشكلة خلال أقل من 12 ساعة، وسنتواصل معك عبر الإشعارات أو الهاتف عند الحاجة لمزيد من التفاصيل.
+                    </p>
+                </div>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+                    <button
+                        type="button"
+                        onClick={() => window.history.back()}
+                        className="w-full sm:w-auto inline-flex items-center justify-center h-10 px-5 rounded-[10px] bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-white text-sm font-medium transition-colors duration-150 cursor-pointer"
+                    >
+                        العودة للوحة التحكم
+                    </button>
+                    <Link
+                        to="../reports-history"
+                        className="w-full sm:w-auto inline-flex items-center justify-center h-10 px-5 rounded-[10px] bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-700 text-sm font-medium transition-colors duration-150"
+                    >
+                        عرض سجل البلاغات
+                    </Link>
+                </div>
             </div>
-        );
+        )
     }
 
     return (
-        <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in pb-20 text-right" dir="rtl">
-            {/* 1. Header Area Section */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                <div className="space-y-2">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest border border-blue-100">
-                        <MessageSquare className="h-3 w-3" />
-                        الدعم الفني والشكاوى
-                    </div>
-                    <p className="text-slate-500 font-bold">فريقنا جاهز لمساعدتك في حل أي مشكلة تواجهك فوراً.</p>
-                </div>
-                <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                    <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center text-slate-400 shadow-sm">
-                        <HelpCircle className="h-5 w-5" />
-                    </div>
-                    <div className="text-right">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">الدعم المباشر</p>
-                        <p className="text-sm font-black text-slate-700">متاح 24/7 للحالات الطارئة</p>
-                    </div>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-                {/* 2. Right Section: Form (3 Columns) */}
-                <div className="lg:col-span-3">
-                    <Card className="rounded-[2rem] border-slate-200 shadow-xl shadow-slate-200/20 overflow-hidden">
-                        <CardContent className="p-8 md:p-10">
-                            <form onSubmit={handleSubmit} className="space-y-6">
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700 block pr-1">نوع المشكلة</label>
-                                    <select
-                                        value={formData.type}
-                                        required
-                                        onChange={(e) => {
-                                            setFormData({ ...formData, type: e.target.value });
-                                            if (errors.type) setErrors({ ...errors, type: null });
-                                        }}
-                                        className={cn(
-                                            "w-full h-14 bg-slate-50 border-none rounded-2xl px-6 font-bold text-sm outline-none focus:ring-2 focus:ring-brand-primary/20 transition-all text-right cursor-pointer",
-                                            errors.type && "ring-2 ring-rose-500/20 bg-rose-50/30 text-rose-500"
-                                        )}
-                                    >
-                                        <option value="" disabled>اختر نوع المشكلة...</option>
-                                        <option value="مشكلة في شحنة">مشكلة في شحنة</option>
-                                        <option value="مشكلة في الدفع">مشكلة في الدفع</option>
-                                        <option value="مشكلة مع سائق">مشكلة مع سائق</option>
-                                        <option value="أخرى">أخرى</option>
-                                    </select>
-                                    {errors.type && <p className="text-[10px] font-bold text-rose-500 pr-2">{errors.type}</p>}
-                                </div>
-
-                                {formData.type === 'مشكلة في شحنة' && (
-                                    <div className="space-y-2 animate-in slide-in-from-top-2">
-                                        <label className="text-sm font-bold text-slate-700 block pr-1">رقم الشحنة</label>
-                                        <input
-                                            type="text"
-                                            value={formData.shipmentId}
-                                            required={formData.type === 'مشكلة في شحنة'}
-                                            onChange={(e) => {
-                                                setFormData({ ...formData, shipmentId: e.target.value });
-                                                if (errors.shipmentId) setErrors({ ...errors, shipmentId: null });
-                                            }}
-                                            className={cn(
-                                                "w-full h-14 bg-slate-50 border-none rounded-2xl px-6 font-bold text-sm outline-none focus:ring-2 focus:ring-brand-primary/20 transition-all text-right",
-                                                errors.shipmentId && "ring-2 ring-rose-500/20 bg-rose-50/30"
-                                            )}
-                                            placeholder="مثال: SH-8291"
-                                        />
-                                        {errors.shipmentId && <p className="text-[10px] font-bold text-rose-500 pr-2">{errors.shipmentId}</p>}
-                                    </div>
-                                )}
-
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700 block pr-1">وصف المشكلة بالتفصيل</label>
-                                    <textarea
-                                        rows={6}
-                                        value={formData.description}
-                                        required
-                                        onChange={(e) => {
-                                            setFormData({ ...formData, description: e.target.value });
-                                            if (errors.description) setErrors({ ...errors, description: null });
-                                        }}
-                                        className={cn(
-                                            "w-full bg-slate-50 border-none rounded-[2rem] px-6 py-5 font-bold text-sm outline-none focus:ring-2 focus:ring-brand-primary/20 transition-all resize-none text-right",
-                                            errors.description && "ring-2 ring-rose-500/20 bg-rose-50/30"
-                                        )}
-                                        placeholder="اشرح لنا ماذا حدث معك..."
-                                    />
-                                    {errors.description && <p className="text-[10px] font-bold text-rose-500 pr-2">{errors.description}</p>}
-                                </div>
-
-                                <div className="space-y-3">
-                                    <label className="text-sm font-bold text-slate-700 block pr-1">إرفاق صورة (اختياري)</label>
-                                    {!imagePreview ? (
-                                        <div 
-                                            onClick={() => document.getElementById('report_image').click()}
-                                            className="border-2 border-dashed border-slate-200 hover:border-brand-primary/50 hover:bg-brand-primary/[0.02] rounded-[2rem] p-10 transition-all cursor-pointer group text-center"
-                                        >
-                                            <input 
-                                                id="report_image"
-                                                type="file"
-                                                accept="image/*"
-                                                className="hidden"
-                                                onChange={handleImageChange}
-                                            />
-                                            <div className="h-16 w-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
-                                                <UploadCloud className="h-8 w-8 text-slate-400 group-hover:text-brand-primary transition-colors" />
-                                            </div>
-                                            <p className="text-sm font-black text-slate-600 mb-1 group-hover:text-slate-900 transition-colors">اضغط هنا لرفع صورة للمشكلة</p>
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">PNG, JPG up to 5MB</p>
-                                        </div>
-                                    ) : (
-                                        <div className="relative rounded-[2rem] overflow-hidden group border border-slate-100 shadow-lg">
-                                            <img src={imagePreview} alt="Preview" className="w-full h-48 object-cover" />
-                                            <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
-                                                <button 
-                                                    type="button"
-                                                    onClick={() => document.getElementById('report_image').click()}
-                                                    className="h-12 w-12 rounded-xl bg-white/20 backdrop-blur-md text-white border border-white/20 hover:bg-white hover:text-slate-900 transition-all flex items-center justify-center"
-                                                    title="تغيير الصورة"
-                                                >
-                                                    <Camera className="h-6 w-6" />
-                                                </button>
-                                                <button 
-                                                    type="button"
-                                                    onClick={removeImage}
-                                                    className="h-12 w-12 rounded-xl bg-rose-500/20 backdrop-blur-md text-white border border-rose-500/20 hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center"
-                                                    title="حذف الصورة"
-                                                >
-                                                    <Trash2 className="h-6 w-6" />
-                                                </button>
-                                            </div>
-                                            <input 
-                                                id="report_image"
-                                                type="file"
-                                                accept="image/*"
-                                                className="hidden"
-                                                onChange={handleImageChange}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-
-                                <Button type="submit" disabled={submitting} className="w-full h-15 bg-slate-900 text-white rounded-2xl font-black shadow-xl shadow-slate-900/20 flex items-center justify-center">
-                                    {submitting ? (
-                                        <div className="flex items-center justify-center">
-                                            <Loader2 className="h-6 w-6 animate-spin text-white" />
-                                        </div>
-                                    ) : "إرسال البلاغ"}
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* 3. Left Section: History & Info (2 Columns) */}
-                <div className="lg:col-span-2 space-y-6">
-                    {/* Part A: Recent History */}
-                    <div className="bg-white border border-slate-200 rounded-[2rem] shadow-sm overflow-hidden">
-                        <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                            <h3 className="text-lg font-black text-slate-900">بلاغاتي السابقة</h3>
-                            <span className="text-[10px] font-black bg-slate-100 text-slate-500 px-2 py-1 rounded-full uppercase">History</span>
-                        </div>
-                        <div className="divide-y divide-slate-50">
-                            {[
-                                { id: '123', status: 'قيد المراجعة', date: '2024-03-10' },
-                                { id: '122', status: 'تم الحل', date: '2024-03-05' },
-                            ].map((report) => (
-                                <div key={report.id} className="p-5 hover:bg-slate-50 transition-all">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-black text-slate-900">بلاغ {report.id}</span>
-                                        <div className={cn(
-                                            "px-2 py-1 rounded-lg text-[10px] font-black",
-                                            report.status === 'تم الحل' ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"
-                                        )}>
-                                            {report.status}
-                                        </div>
-                                    </div>
-                                    <span className="text-[10px] font-bold text-slate-300 block text-right">تاريخ التقديم: {report.date}</span>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="p-4 bg-slate-50 text-center">
-                            <Link to="../reports-history" className="text-xs font-black text-brand-primary">عرض جميع البلاغات</Link>
-                        </div>
-                    </div>
-
-                    {/* Part B: Info Card */}
-                    <div className="bg-brand-primary/5 border border-brand-primary/10 p-8 rounded-[2rem] space-y-4">
-                        <div className="flex items-center gap-3">
-                            <AlertTriangle className="h-10 w-10 text-brand-primary" />
-                            <h3 className="text-xl font-black text-brand-primary">لماذا نقدم البلاغ؟</h3>
-                        </div>
-                        <p className="text-slate-600 font-bold leading-relaxed text-sm">
-                            منصة شحنتي تضمن حقوقك سواء كنت تاجراً أو كابتناً. نأخذ كل بلاغ على محمل الجد لضمان بيئة عمل عادلة وآمنة.
+        <div className="max-w-5xl mx-auto space-y-6 pb-10 font-cairo" dir="rtl">
+            {/* Header Anchor — Solid Charcoal */}
+            <header className="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 sm:p-6 text-white shadow-[0_2px_10px_rgba(0,0,0,0.08)]">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                        <h1 className="text-xl sm:text-2xl leading-[1.35] !font-semibold text-white">
+                            الدعم الفني والبلاغات
+                        </h1>
+                        <p className="text-sm font-normal text-zinc-400 leading-[1.6]">
+                            أرسل بلاغاً حول أي شحنة أو عملية دفع، وسيتابعه فريق الدعم معك خطوة بخطوة
                         </p>
-                        <ul className="space-y-3 pt-2">
-                            {[
-                                'مراجعة النزاعات المالية',
-                                'حماية الحقوق القانونية',
-                                'توثيق الاعتراضات'
-                            ].map((item, i) => (
-                                <li key={i} className="flex items-center gap-3 text-xs font-bold text-slate-500">
-                                    <div className="h-1.5 w-1.5 bg-brand-primary rounded-full shrink-0"></div>
-                                    <span>{item}</span>
-                                </li>
-                            ))}
-                        </ul>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <div className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] bg-white/[0.06] border border-white/10 text-xs text-zinc-300">
+                            <HelpCircle className="h-4 w-4 text-brand-primary shrink-0" strokeWidth={1.5} />
+                            <span>متاح طوال الأسبوع للحالات الطارئة</span>
+                        </div>
+                        <Link
+                            to="../reports-history"
+                            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[10px] bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-medium text-white transition-colors duration-150"
+                        >
+                            <span>سجل البلاغات</span>
+                            <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+                        </Link>
                     </div>
                 </div>
+            </header>
+
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+                {/* Report Form (3 Columns) */}
+                <section className="lg:col-span-3 bg-white dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none overflow-hidden">
+                    <div className="px-5 py-3.5 bg-zinc-100/80 dark:bg-zinc-800/60 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center gap-2.5">
+                        <span className="h-7 w-7 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-700 flex items-center justify-center text-brand-primary shrink-0">
+                            <MessageSquare className="h-4 w-4" strokeWidth={1.5} />
+                        </span>
+                        <h2 className="text-sm sm:text-base !font-semibold text-zinc-900 dark:text-zinc-100">
+                            تقديم بلاغ جديد
+                        </h2>
+                    </div>
+
+                    <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5">
+                        {/* Issue Type */}
+                        <div className="space-y-1.5">
+                            <label
+                                htmlFor="issue_type"
+                                className="text-[13px] font-medium text-zinc-700 dark:text-zinc-300 block"
+                            >
+                                نوع المشكلة
+                            </label>
+                            <select
+                                id="issue_type"
+                                value={formData.type}
+                                required
+                                onChange={(e) => {
+                                    setFormData((prev) => ({ ...prev, type: e.target.value }))
+                                    if (errors.type) setErrors((prev) => ({ ...prev, type: null }))
+                                }}
+                                className={cn(
+                                    'w-full h-11 bg-zinc-50 dark:bg-zinc-800/60 border rounded-[10px] px-3.5 text-sm font-normal text-zinc-900 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors duration-150 cursor-pointer',
+                                    errors.type
+                                        ? 'border-red-500 bg-red-50/40 dark:bg-red-950/20'
+                                        : 'border-zinc-200/90 dark:border-zinc-700/80'
+                                )}
+                            >
+                                <option value="" disabled>
+                                    اختر نوع المشكلة
+                                </option>
+                                <option value="مشكلة في شحنة">مشكلة في شحنة</option>
+                                <option value="مشكلة في الدفع">مشكلة في الدفع</option>
+                                <option value="مشكلة مع سائق">مشكلة مع سائق</option>
+                                <option value="أخرى">أخرى</option>
+                            </select>
+                            {errors.type && (
+                                <p className="text-xs font-normal text-red-600 dark:text-red-400">
+                                    {errors.type}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Conditional Shipment ID */}
+                        {formData.type === 'مشكلة في شحنة' && (
+                            <div className="space-y-1.5">
+                                <label
+                                    htmlFor="shipment_id"
+                                    className="text-[13px] font-medium text-zinc-700 dark:text-zinc-300 block"
+                                >
+                                    رقم الشحنة
+                                </label>
+                                <input
+                                    id="shipment_id"
+                                    type="text"
+                                    value={formData.shipmentId}
+                                    required
+                                    onChange={(e) => {
+                                        setFormData((prev) => ({ ...prev, shipmentId: e.target.value }))
+                                        if (errors.shipmentId) setErrors((prev) => ({ ...prev, shipmentId: null }))
+                                    }}
+                                    placeholder="مثال: SH-8291"
+                                    className={cn(
+                                        'w-full h-11 bg-zinc-50 dark:bg-zinc-800/60 border rounded-[10px] px-3.5 text-sm font-normal text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors duration-150',
+                                        errors.shipmentId
+                                            ? 'border-red-500 bg-red-50/40 dark:bg-red-950/20'
+                                            : 'border-zinc-200/90 dark:border-zinc-700/80'
+                                    )}
+                                />
+                                {errors.shipmentId && (
+                                    <p className="text-xs font-normal text-red-600 dark:text-red-400">
+                                        {errors.shipmentId}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Description */}
+                        <div className="space-y-1.5">
+                            <label
+                                htmlFor="issue_description"
+                                className="text-[13px] font-medium text-zinc-700 dark:text-zinc-300 block"
+                            >
+                                وصف المشكلة
+                            </label>
+                            <textarea
+                                id="issue_description"
+                                rows={5}
+                                value={formData.description}
+                                required
+                                onChange={(e) => {
+                                    setFormData((prev) => ({ ...prev, description: e.target.value }))
+                                    if (errors.description) setErrors((prev) => ({ ...prev, description: null }))
+                                }}
+                                placeholder="اذكر تفاصيل المشكلة وتوقيت حدوثها"
+                                className={cn(
+                                    'w-full bg-zinc-50 dark:bg-zinc-800/60 border rounded-xl p-3.5 text-sm font-normal text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors duration-150 resize-none leading-[1.6]',
+                                    errors.description
+                                        ? 'border-red-500 bg-red-50/40 dark:bg-red-950/20'
+                                        : 'border-zinc-200/90 dark:border-zinc-700/80'
+                                )}
+                            />
+                            {errors.description && (
+                                <p className="text-xs font-normal text-red-600 dark:text-red-400">
+                                    {errors.description}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Image Upload */}
+                        <div className="space-y-1.5">
+                            <label className="text-[13px] font-medium text-zinc-700 dark:text-zinc-300 block">
+                                إرفاق صورة (اختياري)
+                            </label>
+                            <input
+                                id="report_image"
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={handleImageChange}
+                            />
+
+                            {!imagePreview ? (
+                                <button
+                                    type="button"
+                                    onClick={() => document.getElementById('report_image')?.click()}
+                                    className="w-full border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-brand-primary/60 bg-zinc-50/70 dark:bg-zinc-800/40 hover:bg-zinc-50 dark:hover:bg-zinc-800/70 rounded-xl p-6 transition-colors duration-150 cursor-pointer flex flex-col items-center justify-center gap-2 text-center"
+                                >
+                                    <div className="h-10 w-10 rounded-[10px] bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-700 flex items-center justify-center text-zinc-500 dark:text-zinc-400">
+                                        <UploadCloud className="h-5 w-5" strokeWidth={1.5} />
+                                    </div>
+                                    <p className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                                        اختر صورة للمشكلة
+                                    </p>
+                                    <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                        PNG أو JPG بحد أقصى 5 ميجابايت
+                                    </p>
+                                </button>
+                            ) : (
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3 rounded-xl border border-zinc-200/90 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-800/40">
+                                    <div className="w-28 h-28 aspect-square rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-700 shrink-0 bg-zinc-100 dark:bg-zinc-900">
+                                        <img
+                                            src={imagePreview}
+                                            alt="معاينة المرفق"
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => document.getElementById('report_image')?.click()}
+                                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[13px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-150 cursor-pointer"
+                                        >
+                                            <Camera className="h-4 w-4" strokeWidth={1.5} />
+                                            <span>تغيير الصورة</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={removeImage}
+                                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200/70 dark:border-red-900/50 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-red-100/70 dark:hover:bg-red-950/60 transition-colors duration-150 cursor-pointer"
+                                        >
+                                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                                            <span>حذف</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="w-full h-11 bg-brand-primary hover:bg-[#e54900] disabled:opacity-60 text-white rounded-[10px] text-sm font-medium flex items-center justify-center transition-colors duration-150 active:scale-[0.98] cursor-pointer"
+                        >
+                            {submitting ? <Loading minimal={true} className="text-white" /> : 'إرسال البلاغ'}
+                        </button>
+                    </form>
+                </section>
+
+                {/* Side Column (2 Columns): History & Guidelines */}
+                <aside className="lg:col-span-2 space-y-6">
+                    {/* Recent Reports */}
+                    <div className="bg-white dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none overflow-hidden">
+                        <div className="px-5 py-3.5 bg-zinc-100/80 dark:bg-zinc-800/60 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+                            <h3 className="text-sm sm:text-base !font-semibold text-zinc-900 dark:text-zinc-100">
+                                بلاغاتي السابقة
+                            </h3>
+                            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 tabular-nums">
+                                {RECENT_REPORTS.length}
+                            </span>
+                        </div>
+
+                        <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                            {RECENT_REPORTS.map((report) => {
+                                const isResolved = report.status === 'تم الحل'
+                                return (
+                                    <div
+                                        key={report.id}
+                                        className="px-5 py-4 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors duration-150 space-y-1.5"
+                                    >
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 tabular-nums">
+                                                بلاغ <bdi dir="ltr">#{report.id}</bdi>
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border',
+                                                    isResolved
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50'
+                                                        : 'bg-amber-50 text-amber-700 border-amber-200/70 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50'
+                                                )}
+                                            >
+                                                <span
+                                                    className={cn(
+                                                        'h-1.5 w-1.5 rounded-full',
+                                                        isResolved ? 'bg-emerald-600' : 'bg-amber-500'
+                                                    )}
+                                                />
+                                                <span>{report.status}</span>
+                                            </span>
+                                        </div>
+                                        <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400 tabular-nums">
+                                            تاريخ التقديم: <bdi dir="ltr">{report.date}</bdi>
+                                        </p>
+                                    </div>
+                                )
+                            })}
+                        </div>
+
+                        <div className="px-5 py-3 bg-zinc-50 dark:bg-zinc-800/40 border-t border-zinc-100 dark:border-zinc-800 text-center">
+                            <Link
+                                to="../reports-history"
+                                className="inline-flex items-center gap-1 text-[13px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-brand-primary transition-colors duration-150"
+                            >
+                                <span>عرض جميع البلاغات</span>
+                                <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+                            </Link>
+                        </div>
+                    </div>
+
+                    {/* Support Scope Info Card */}
+                    <div className="bg-white dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none overflow-hidden">
+                        <div className="px-5 py-3.5 bg-zinc-100/80 dark:bg-zinc-800/60 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center gap-2.5">
+                            <span className="h-7 w-7 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-700 flex items-center justify-center text-brand-primary shrink-0">
+                                <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
+                            </span>
+                            <h3 className="text-sm sm:text-base !font-semibold text-zinc-900 dark:text-zinc-100">
+                                كيف نراجع بلاغك
+                            </h3>
+                        </div>
+
+                        <div className="p-5 space-y-4">
+                            <p className="text-[13px] font-normal text-zinc-600 dark:text-zinc-400 leading-[1.7]">
+                                يراجع فريق شحنتي كل بلاغ للتحقق من تفاصيل الشحنة والمدفوعات وحفظ حقوق العميل والكابتن.
+                            </p>
+                            <ul className="space-y-2.5">
+                                {[
+                                    'مراجعة النزاعات المالية وتأكيد التحويلات',
+                                    'متابعة تأخر الاستلام أو التسليم',
+                                    'توثيق الملاحظات واتخاذ الإجراء المناسب'
+                                ].map((item) => (
+                                    <li
+                                        key={item}
+                                        className="flex items-center gap-2.5 text-[13px] font-normal text-zinc-700 dark:text-zinc-300"
+                                    >
+                                        <span className="h-1.5 w-1.5 bg-brand-primary rounded-full shrink-0" />
+                                        <span>{item}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                </aside>
             </div>
         </div>
-    );
-};
+    )
+}
