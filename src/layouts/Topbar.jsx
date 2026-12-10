@@ -91,8 +91,24 @@ export const Topbar = () => {
         setIsDetailModalOpen(true)
         setIsDetailLoading(true)
         try {
-            await notificationService.markAsRead(notif.id)
-            setSelectedNotification(notif)
+            const res = await notificationService.markAsRead(notif.id)
+            const detailed = res?.data || res
+            const merged =
+                detailed && typeof detailed === 'object'
+                    ? {
+                          ...notif,
+                          ...detailed,
+                          body:
+                              detailed.body ||
+                              detailed.message ||
+                              detailed.content ||
+                              detailed.description ||
+                              notif.body ||
+                              notif.desc ||
+                              ''
+                      }
+                    : notif
+            setSelectedNotification(merged)
             markAsRead(notif.id)
         } catch (err) {
             console.warn('Failed to mark as read on server:', err)
@@ -249,9 +265,11 @@ export const Topbar = () => {
                                                         )}
                                                     </span>
                                                 </div>
-                                                <p className="text-xs leading-[1.6] text-zinc-500 dark:text-zinc-400 line-clamp-2 ps-6 font-normal">
-                                                    {notif.desc}
-                                                </p>
+                                                {(notif.body || notif.desc || notif.message) && (
+                                                    <p className="text-xs leading-[1.6] text-zinc-500 dark:text-zinc-400 line-clamp-2 ps-6 font-normal">
+                                                        {notif.body || notif.desc || notif.message}
+                                                    </p>
+                                                )}
                                             </button>
                                         ))
                                     ) : (

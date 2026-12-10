@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import {
     Package,
     Search,
@@ -9,6 +10,8 @@ import {
     TrendingUp,
     Edit,
     Trash2,
+    AlertTriangle,
+    X,
 } from 'lucide-react'
 import { Loading } from '@/components/ui/Loading'
 import { toast } from 'react-hot-toast'
@@ -39,6 +42,8 @@ export const ShipmentsPage = () => {
         canceled: 0
     })
     const [isStatsLoading, setIsStatsLoading] = useState(true)
+    const [cancelTarget, setCancelTarget] = useState(null)
+    const [isCanceling, setIsCanceling] = useState(false)
     const isFirstSearchRender = useRef(true)
 
     // Map frontend statuses to API statuses
@@ -122,16 +127,20 @@ export const ShipmentsPage = () => {
         return () => clearTimeout(timer)
     }, [searchQuery])
 
-    const handleCancelShipment = async (id) => {
-        if (window.confirm('هل أنت متأكد من إلغاء هذه الشحنة؟')) {
-            try {
-                await shipmentService.cancelShipment(id)
-                deleteShipment(id)
-                toast.success('تم إلغاء الشحنة')
-            } catch (error) {
-                console.error('Cancellation failed:', error)
-                toast.error(error.message || 'تعذّر إلغاء الشحنة')
-            }
+    const handleConfirmCancel = async () => {
+        if (!cancelTarget) return
+        setIsCanceling(true)
+        try {
+            await shipmentService.cancelShipment(cancelTarget.id)
+            deleteShipment(cancelTarget.id)
+            toast.success('تم إلغاء الشحنة')
+            setCancelTarget(null)
+            fetchStats()
+        } catch (error) {
+            console.error('Cancellation failed:', error)
+            toast.error(error.message || 'تعذّر إلغاء الشحنة')
+        } finally {
+            setIsCanceling(false)
         }
     }
 
@@ -379,7 +388,7 @@ export const ShipmentsPage = () => {
                                                     </Link>
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleCancelShipment(shipment.id)}
+                                                        onClick={() => setCancelTarget(shipment)}
                                                         className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors duration-150 cursor-pointer"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -435,6 +444,90 @@ export const ShipmentsPage = () => {
                     </div>
                 )}
             </section>
+
+            {/* Cancel Shipment Confirmation Modal */}
+            {cancelTarget &&
+                createPortal(
+                    <div
+                        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 font-cairo"
+                        dir="rtl"
+                    >
+                        <div
+                            onClick={() => !isCanceling && setCancelTarget(null)}
+                            className="absolute inset-0 bg-zinc-950/55 backdrop-blur-[2px]"
+                        />
+
+                        <div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="cancel-shipment-title"
+                            className="relative w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-[0_16px_40px_rgba(0,0,0,0.16)] dark:shadow-none overflow-hidden"
+                        >
+                            <div className="p-5 sm:p-6 space-y-5">
+                                <div className="flex items-start justify-between gap-4">
+                                    <div className="flex items-start gap-3">
+                                        <div className="h-10 w-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200/80 dark:border-red-900/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                                            <AlertTriangle className="h-5 w-5" strokeWidth={1.5} />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <h3
+                                                id="cancel-shipment-title"
+                                                className="text-base !font-semibold text-zinc-900 dark:text-zinc-100"
+                                            >
+                                                تأكيد إلغاء الشحنة
+                                            </h3>
+                                            <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                                                هل أنت متأكد من إلغاء الشحنة{' '}
+                                                {(cancelTarget.trackingNumber || cancelTarget.displayId) && (
+                                                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                                                        <bdi dir="ltr">
+                                                            {cancelTarget.trackingNumber || cancelTarget.displayId}
+                                                        </bdi>
+                                                    </span>
+                                                )}
+                                                ؟ لا يمكن التراجع عن هذا الإجراء بعد التأكيد.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        disabled={isCanceling}
+                                        onClick={() => setCancelTarget(null)}
+                                        aria-label="إغلاق"
+                                        className="h-8 w-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                                    >
+                                        <X className="h-4 w-4" strokeWidth={1.5} />
+                                    </button>
+                                </div>
+
+                                <div className="flex items-center gap-2.5 pt-1">
+                                    <button
+                                        type="button"
+                                        disabled={isCanceling}
+                                        onClick={handleConfirmCancel}
+                                        className="flex-1 h-10 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                                    >
+                                        {isCanceling ? (
+                                            <Loading minimal />
+                                        ) : (
+                                            <span>نعم، إلغاء الشحنة</span>
+                                        )}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={isCanceling}
+                                        onClick={() => setCancelTarget(null)}
+                                        className="flex-1 h-10 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
+                                    >
+                                        تراجع
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </div>
     )
 }

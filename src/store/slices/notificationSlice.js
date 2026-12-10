@@ -13,9 +13,11 @@ const notificationSlice = createSlice({
             state.notifications.unshift({
                 id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                 title: notification.title,
-                desc: notification.desc,
+                body: notification.body || notification.desc || '',
+                desc: notification.body || notification.desc || '',
                 time: 'الآن',
                 type: notification.type || 'info',
+                rawType: notification.type || 'info',
                 active: true,
                 recipientRole: notification.recipientRole || null,
                 createdAt: new Date().toISOString()
@@ -61,11 +63,24 @@ const notificationSlice = createSlice({
 
                 const isRead = n.isRead ?? n.is_read ?? (n.status === 'read') ?? false;
 
+                const bodyText =
+                    n.body ||
+                    n.message ||
+                    n.content ||
+                    n.description ||
+                    n.desc ||
+                    n.text ||
+                    n.data?.body ||
+                    n.data?.message ||
+                    '';
+
                 return {
                     id: n.id || n._id,
                     title: n.title || 'إشعار جديد',
-                    desc: n.message || n.desc || n.body || n.title,
+                    body: bodyText,
+                    desc: bodyText,
                     type: uiType,
+                    rawType: n.type || uiType,
                     isRead: isRead,
                     active: !isRead,
                     createdAt: n.createDateTime || n.createdAt || n.created_at || new Date().toISOString(),
