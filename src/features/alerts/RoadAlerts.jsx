@@ -140,10 +140,38 @@ export const RoadAlerts = () => {
     }
 
     const formatAlertTime = (alert) => {
-        const raw = alert.createDateTime || alert.createdAt
-        if (!raw) return alert.time || 'الآن'
-        const dateObj = new Date(raw)
-        if (isNaN(dateObj.getTime())) return alert.time || 'الآن'
+        const raw =
+            alert.created_at ||
+            alert.createdAt ||
+            alert.createDateTime ||
+            alert.create_date_time ||
+            alert.reported_at ||
+            alert.reportedAt ||
+            alert.timestamp ||
+            alert.updated_at ||
+            alert.updatedAt ||
+            alert.date
+
+        if (!raw) return alert.time || ''
+
+        let dateObj
+        if (typeof raw === 'number') {
+            dateObj = new Date(raw < 1e12 ? raw * 1000 : raw)
+        } else if (typeof raw === 'string') {
+            const trimmed = raw.trim()
+            const normalized =
+                trimmed.includes(' ') && !trimmed.includes('T')
+                    ? trimmed.replace(' ', 'T')
+                    : trimmed
+            dateObj = new Date(normalized)
+            if (isNaN(dateObj.getTime())) {
+                dateObj = new Date(trimmed)
+            }
+        } else {
+            dateObj = new Date(raw)
+        }
+
+        if (isNaN(dateObj.getTime())) return alert.time || ''
         return format(dateObj, 'dd MMM yyyy · hh:mm a', { locale: ar })
     }
 
@@ -238,9 +266,11 @@ export const RoadAlerts = () => {
                                                 </div>
                                             </div>
 
-                                            <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
-                                                {formatAlertTime(alert)}
-                                            </span>
+                                            {formatAlertTime(alert) && (
+                                                <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
+                                                    {formatAlertTime(alert)}
+                                                </span>
+                                            )}
                                         </div>
 
                                         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">

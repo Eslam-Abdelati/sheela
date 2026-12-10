@@ -114,14 +114,42 @@ export function Logo({
         )}
       </div>
     );
-  } else {
-    // نمط الصورة الكاملة العريضة للشعار (SVG الكامل)
+  } else if (src) {
+    // في حالة تمرير مسار صورة مخصصة للشعار
     innerContent = (
       <img
         src={selectedLogo}
         alt={brandName}
         className={cn("h-auto max-w-full object-contain", className)}
       />
+    );
+  } else {
+    // الشعار النصي + الأيقونة لبراند «شحنتي» (اللاندنج وصفحات الدخول والتسجيل)
+    innerContent = (
+      <div
+        dir="rtl"
+        className={cn(
+          "inline-flex items-center justify-center gap-2.5 whitespace-nowrap select-none",
+          className,
+        )}
+      >
+        <LogoIconOnly
+          className={cn("h-9 w-8 shrink-0", iconClassName)}
+          variant={variant}
+          src={iconSrc}
+        />
+        {withText && showText && (
+          <span
+            className={cn(
+              "font-cairo font-bold text-[26px] leading-none",
+              isWhite ? "text-white" : "text-[#18181b]",
+              textClassName,
+            )}
+          >
+            {brandName}
+          </span>
+        )}
+      </div>
     );
   }
 

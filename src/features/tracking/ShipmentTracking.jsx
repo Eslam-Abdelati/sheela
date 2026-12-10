@@ -89,18 +89,34 @@ export const ShipmentTracking = () => {
 
     const steps = useMemo(() => {
         const status = shipment?.status || ''
-        const isAccepted = !!acceptedOffer
+        const statusOriginal = (shipment?.status_original || '').toLowerCase()
 
-        const isPickupInProgress = status.includes('قيد التنفيذ') || status.includes('في الطريق للاستلام')
-        const isReceived =
-            status.includes('تم الاستلام') ||
-            status.includes('تم التحميل') ||
-            status.includes('وفي الطريق') ||
-            status.includes('جاري التوصيل') ||
+        const isCancelled =
+            statusOriginal === 'canceled' ||
+            statusOriginal === 'cancelled' ||
+            status.includes('ملغي')
+        const isDelivered =
+            statusOriginal === 'delivered' ||
             status.includes('تم التسليم')
-        const isDelivering = status.includes('جاري التوصيل') || status.includes('وفي الطريق')
-        const isDelivered = status.includes('تم التسليم')
-        const isCancelled = status.includes('ملغي')
+        const isArrived =
+            isDelivered ||
+            statusOriginal === 'arrived' ||
+            status.includes('تم الوصول')
+        const isDelivering =
+            isArrived ||
+            statusOriginal === 'delivery_in_progress' ||
+            status.includes('جاري التوصيل') ||
+            status.includes('وفي الطريق')
+        const isReceived =
+            isDelivering ||
+            status.includes('تم الاستلام') ||
+            status.includes('تم التحميل')
+        const isPickupInProgress =
+            isReceived ||
+            statusOriginal === 'pickup_in_progress' ||
+            status.includes('قيد التنفيذ') ||
+            status.includes('في الطريق للاستلام')
+        const isAccepted = !!acceptedOffer || isPickupInProgress
 
         const createdTime = shipment?.createdAt
             ? new Date(shipment.createdAt).toLocaleTimeString('en-US', {
@@ -150,9 +166,15 @@ export const ShipmentTracking = () => {
             },
             {
                 label: 'جاري التوصيل',
-                time: isDelivered ? 'مكتمل' : isDelivering ? 'الآن' : '—',
+                time: isArrived ? 'مكتمل' : isDelivering ? 'الآن' : '—',
+                completed: isArrived,
+                active: isDelivering && !isArrived
+            },
+            {
+                label: 'تم الوصول',
+                time: isDelivered ? 'مكتمل' : isArrived ? 'بانتظار تأكيد التسليم' : '—',
                 completed: isDelivered,
-                active: isDelivering && !isDelivered
+                active: isArrived && !isDelivered
             },
             {
                 label: 'تم التسليم',
