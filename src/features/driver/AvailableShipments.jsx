@@ -1,45 +1,38 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import {
     Package,
     MapPin,
     Clock,
-    ChevronLeft,
     CheckCircle2,
     Weight,
-    Maximize,
-    Box,
-    Search,
     Filter,
-    X,
-    ArrowRight,
     RotateCcw,
-    TrendingUp
+    TrendingUp,
+    ArrowLeft
 } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 import { Loading } from '@/components/ui/Loading'
 import { shipmentService } from '@/services/shipmentService'
-import { locationService } from '@/services/locationService'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useOfferStore } from '@/store/useOfferStore'
 import { getGoodsTypeLabel } from '@/utils/shipmentUtils'
 import { formatDistanceToNow } from 'date-fns'
 import { ar } from 'date-fns/locale'
 
+const numberFormatter = new Intl.NumberFormat('en-US')
+
 export const AvailableShipments = () => {
     const navigate = useNavigate()
     const { user } = useAuthStore()
-    const { offers, addOffer } = useOfferStore()
+    const { offers = [] } = useOfferStore()
     const [shipments, setShipments] = useState([])
     const [loading, setLoading] = useState(true)
     const [fromQuery, setFromQuery] = useState('')
     const [toQuery, setToQuery] = useState('')
 
     useEffect(() => {
-        const fetchDate = async () => {
+        const fetchAvailable = async () => {
             setLoading(true)
             try {
                 const response = await shipmentService.searchAvailableShipments({ skip: 0, take: 50 })
@@ -51,290 +44,370 @@ export const AvailableShipments = () => {
                 setLoading(false)
             }
         }
-        fetchDate()
+        fetchAvailable()
     }, [])
 
-    const filteredShipments = shipments.filter(s => {
+    const filteredShipments = shipments.filter((s) => {
         const fromQ = fromQuery.toLowerCase().trim()
         const toQ = toQuery.toLowerCase().trim()
 
-        const matchFrom = !fromQ || [
-            s.pickupGovernorate, s.pickupCity, s.pickupAddress
-        ].some(field => field?.toString().toLowerCase().includes(fromQ))
+        const matchFrom =
+            !fromQ ||
+            [s.pickupGovernorate, s.pickupCity, s.pickupAddress].some((field) =>
+                field?.toString().toLowerCase().includes(fromQ)
+            )
 
-        const matchTo = !toQ || [
-            s.destinationGovernorate, s.destinationCity, s.destinationAddress
-        ].some(field => field?.toString().toLowerCase().includes(toQ))
+        const matchTo =
+            !toQ ||
+            [s.destinationGovernorate, s.destinationCity, s.destinationAddress].some((field) =>
+                field?.toString().toLowerCase().includes(toQ)
+            )
 
         return matchFrom && matchTo
     })
 
     const getMyBid = (s) => {
-        // Check API response bids first
         if (s.bids && s.bids.length > 0) {
-            return s.bids[0];
+            return s.bids[0]
         }
-        // Check local store
-        return (offers || []).find(o => String(o.shipmentId) === String(s.id) && String(o.driverId) === String(user?.id || 'doc-driver-id'))
+        return (offers || []).find(
+            (o) =>
+                String(o.shipmentId) === String(s.id) &&
+                String(o.driverId) === String(user?.id || 'doc-driver-id')
+        )
     }
 
-    const hasBid = (s) => {
-        return !!getMyBid(s);
-    }
+    const hasBid = (s) => Boolean(getMyBid(s))
 
     const getOfferPrice = (s) => {
-        const bid = getMyBid(s);
-        return bid ? (bid.amount || bid.price) : null;
+        const bid = getMyBid(s)
+        return bid ? bid.amount || bid.price : null
     }
 
     const getNegotiatedPrice = (s) => {
-        const bid = getMyBid(s);
-        return bid ? (bid.negotiatedAmount || bid.negotiated_amount) : null;
+        const bid = getMyBid(s)
+        return bid ? bid.negotiatedAmount || bid.negotiated_amount : null
     }
 
     if (loading) {
-        return <Loading text="جاري تحميل الشحنات المتاحة..." />
+        return <Loading text="جاري تحميل الشحنات المتاحة" />
     }
 
     return (
-        <div className="space-y-6 max-w-4xl mx-auto" dir="rtl">
-            {/* Header */}
-            <div className="flex flex-col gap-1 items-start mb-6">
-                <h1 className="text-2xl font-black text-slate-800 tracking-tight">شحنات متاحة للمزايدة</h1>
-                <div className="bg-emerald-50 text-emerald-800 px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ">
-                    {filteredShipments.length} شحنة تطابق البحث
+        <div className="max-w-5xl mx-auto space-y-6 pb-10 font-cairo" dir="rtl">
+            {/* Header Anchor — Solid Charcoal */}
+            <header className="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 sm:p-6 text-white shadow-[0_2px_10px_rgba(0,0,0,0.08)]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <h1 className="text-xl sm:text-2xl leading-[1.35] !font-semibold text-white">
+                                الشحنات المتاحة
+                            </h1>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-xs font-medium text-zinc-200 tabular-nums">
+                                {numberFormatter.format(filteredShipments.length)} شحنة
+                            </span>
+                        </div>
+                        <p className="text-sm font-normal text-zinc-400">
+                            تصفّح طلبات الشحن حسب المسار وقدّم عرضك المناسب
+                        </p>
+                    </div>
                 </div>
-            </div>
+            </header>
 
-            {/* Comprehensive Filters */}
-            <Card className="shadow-xl shadow-slate-200/50 dark:shadow-none bg-white dark:bg-slate-900 rounded-[2rem] overflow-hidden border border-slate-200 dark:border-slate-800">
-                <CardContent className="p-6 md:p-8 space-y-6">
-                    <div className="flex items-center gap-2 px-1">
-                        <div className="h-8 w-8 bg-brand-primary/10 rounded-lg flex items-center justify-center text-brand-primary">
-                            <Filter className="h-4 w-4" />
-                        </div>
-                        <h3 className="text-sm font-black text-slate-700">ابحث عن رحلتك القادمة (حسب المسار)</h3>
+            {/* Route Filter Card */}
+            <section className="bg-white dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none overflow-hidden">
+                <div className="px-5 py-3.5 bg-zinc-100/80 dark:bg-zinc-800/60 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                        <span className="h-7 w-7 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-700 flex items-center justify-center text-brand-primary shrink-0">
+                            <Filter className="h-4 w-4" strokeWidth={1.5} />
+                        </span>
+                        <h2 className="text-sm sm:text-base !font-semibold text-zinc-900 dark:text-zinc-100">
+                            تصفية حسب المسار
+                        </h2>
                     </div>
 
-                    <div className="flex flex-col md:flex-row items-end gap-5">
-                        <div className="w-full space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <div className="h-1.5 w-1.5 rounded-full bg-emerald-500"></div>
-                                من (المحافظة، المدينة، العنوان)
-                            </label>
-                            <div className="relative group">
-                                <input
-                                    type="text"
-                                    placeholder="اكتب اسم مكان التحميل..."
-                                    value={fromQuery}
-                                    onChange={(e) => setFromQuery(e.target.value)}
-                                    className="w-full h-13 bg-slate-50 dark:bg-slate-800/50 border-2 border-transparent focus:border-brand-primary/20 focus:bg-white rounded-2xl pr-12 pl-6 text-sm font-bold outline-none transition-all"
-                                />
-                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-300 group-focus-within:text-brand-primary transition-colors">
-                                    <MapPin className="h-4 w-4" />
-                                </div>
-                            </div>
-                        </div>
+                    {(fromQuery || toQuery) && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setFromQuery('')
+                                setToQuery('')
+                            }}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+                        >
+                            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            <span>مسح التصفية</span>
+                        </button>
+                    )}
+                </div>
 
-                        <div className="hidden md:flex items-center justify-center h-13 mb-0.5">
-                            <ArrowRight className="h-5 w-5 text-slate-200" />
+                <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-end gap-4">
+                    <div className="flex-1 space-y-1.5">
+                        <label
+                            htmlFor="from_route"
+                            className="text-xs font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5"
+                        >
+                            <span className="h-2 w-2 rounded-full bg-brand-primary shrink-0" />
+                            <span>نقطة الانطلاق</span>
+                        </label>
+                        <div className="relative">
+                            <MapPin
+                                className="absolute start-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none"
+                                strokeWidth={1.5}
+                            />
+                            <input
+                                id="from_route"
+                                type="text"
+                                placeholder="محافظة أو مدينة الانطلاق"
+                                value={fromQuery}
+                                onChange={(e) => setFromQuery(e.target.value)}
+                                className="w-full h-11 bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/90 dark:border-zinc-700/80 rounded-[10px] ps-10 pe-4 text-sm font-normal text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors duration-150"
+                            />
                         </div>
-
-                        <div className="w-full space-y-2">
-                            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <div className="h-1.5 w-1.5 rounded-full bg-red-500"></div>
-                                إلى (المحافظة، المدينة، العنوان)
-                            </label>
-                            <div className="relative group">
-                                <input
-                                    type="text"
-                                    placeholder="اكتب اسم مكان التسليم..."
-                                    value={toQuery}
-                                    onChange={(e) => setToQuery(e.target.value)}
-                                    className="w-full h-13 bg-slate-50 dark:bg-slate-800/50 border-2 border-transparent focus:border-brand-primary/20 focus:bg-white rounded-2xl pr-12 pl-6 text-sm font-bold outline-none transition-all"
-                                />
-                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-300 group-focus-within:text-brand-primary transition-colors">
-                                    <MapPin className="h-4 w-4" />
-                                </div>
-                            </div>
-                        </div>
-
-                        {(fromQuery || toQuery) && (
-                            <button
-                                onClick={() => { setFromQuery(''); setToQuery(''); }}
-                                className="h-13 px-4 text-red-500 hover:text-red-700 font-bold text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 group/reset"
-                            >
-                                <RotateCcw className="h-3.5 w-3.5 group-hover:rotate-180 transition-transform duration-500" />
-                                مسح الفلتر
-                            </button>
-                        )}
                     </div>
-                </CardContent>
-            </Card>
 
-            <div className="space-y-4">
+                    <div
+                        aria-hidden="true"
+                        className="hidden md:flex items-center justify-center h-11 text-zinc-400 shrink-0"
+                    >
+                        <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+                    </div>
+
+                    <div className="flex-1 space-y-1.5">
+                        <label
+                            htmlFor="to_route"
+                            className="text-xs font-medium text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5"
+                        >
+                            <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" />
+                            <span>نقطة التسليم</span>
+                        </label>
+                        <div className="relative">
+                            <MapPin
+                                className="absolute start-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none"
+                                strokeWidth={1.5}
+                            />
+                            <input
+                                id="to_route"
+                                type="text"
+                                placeholder="محافظة أو مدينة التسليم"
+                                value={toQuery}
+                                onChange={(e) => setToQuery(e.target.value)}
+                                className="w-full h-11 bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/90 dark:border-zinc-700/80 rounded-[10px] ps-10 pe-4 text-sm font-normal text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors duration-150"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Available Shipments List Tray */}
+            <section className="bg-zinc-100/75 dark:bg-zinc-900/50 border border-zinc-200/70 dark:border-zinc-800/80 rounded-2xl p-4 sm:p-5">
                 {filteredShipments.length > 0 ? (
-                    filteredShipments.map((s) => {
-                        const submitted = hasBid(s)
-                        const bidPrice = getOfferPrice(s)
-                        const negotiatedPrice = getNegotiatedPrice(s)
-                        const hasNegotiation = negotiatedPrice > 0
+                    <div className="flex flex-col gap-4">
+                        {filteredShipments.map((s) => {
+                            const submitted = hasBid(s)
+                            const bidPrice = getOfferPrice(s)
+                            const negotiatedPrice = getNegotiatedPrice(s)
+                            const hasNegotiation = Number(negotiatedPrice) > 0
+                            const targetRoute = `/driver/available/${s.trackingNumber || s.id}`
 
-                        return (
-                            <motion.div
-                                key={s.id}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className={cn(
-                                    "group relative bg-white dark:bg-slate-900 rounded-[2rem] border-2 transition-all duration-300 overflow-hidden",
-                                    submitted 
-                                        ? "border-emerald-100 dark:border-emerald-900/30 shadow-lg shadow-emerald-900/5" 
-                                        : "border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/40 hover:border-[#eb6a1d]/20 hover:shadow-orange-900/5"
-                                )}
-                            >
-                                <div className="p-5 md:p-6 lg:p-7">
-                                    {/* Header Row: Type, ID & Date */}
-                                    <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-                                        <div className="flex items-center gap-4">
-                                            <div className={cn(
-                                                "h-12 w-12 rounded-2xl flex items-center justify-center transition-all duration-500 shadow-inner",
-                                                hasNegotiation ? "bg-amber-500 text-white animate-pulse" : (submitted ? "bg-emerald-500 text-white" : "bg-slate-50 dark:bg-slate-800 text-slate-400 group-hover:bg-[#eb6a1d] group-hover:text-white")
-                                            )}>
-                                                {hasNegotiation ? <TrendingUp className="h-6 w-6" /> : <Package className="h-6 w-6" />}
-                                            </div>
-                                            <div className="space-y-1">
-                                                <div className="flex items-center gap-2">
-                                                    <h4 className="text-sm font-black text-slate-900 dark:text-white leading-tight uppercase tracking-tight">
-                                                        {getGoodsTypeLabel(s.goodsType)}
-                                                    </h4>
-                                                    {hasNegotiation && (
-                                                        <span className="flex items-center gap-1.5 px-2 py-0.5 bg-amber-100 dark:bg-amber-900/30 text-[10px] font-black text-amber-600 dark:text-amber-400 rounded-full border border-amber-200/50 animate-bounce">
-                                                            لديك تفاوض من العميل!
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <div className="flex items-center gap-1.5 px-1.5 py-0.5 bg-blue-50 dark:bg-blue-900/20 rounded-md text-[10px] font-black text-blue-600 dark:text-blue-400 border border-blue-100/50">
-                                                        <Weight className="h-3 w-3" />
-                                                        <span>{s.weight || '0'} كجم</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400">
-                                                        <Clock className="h-3 w-3" />
-                                                        {s.createdAt ? formatDistanceToNow(new Date(s.createdAt), { locale: ar, addSuffix: true }) : 'الآن'}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                    </div>
-
-                                    {/* Middle Section: Route (Visual Timeline Pattern) */}
-                                    <div className="relative mb-6">
-                                        <div className="absolute right-[11px] top-4 bottom-4 w-0.5 bg-slate-100 dark:bg-slate-800 md:hidden"></div>
-                                        
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-12 relative">
-                                            {/* Pickup */}
-                                            <div className="flex items-start gap-4">
-                                                <div className="h-6 w-6 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0 z-10 border-2 border-white dark:border-slate-900">
-                                                    <div className="h-2 w-2 rounded-full bg-emerald-500"></div>
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">مكان التحميل</p>
-                                                    <h5 className="text-xs font-black text-slate-900 dark:text-white truncate">{s.pickupGovernorate}</h5>
-                                                    <p className="text-[10px] font-bold text-slate-500 truncate">{s.pickupCity || '---'}</p>
-                                                </div>
-                                            </div>
-
-                                            {/* Destination */}
-                                            <div className="flex items-start gap-4">
-                                                <div className="h-6 w-6 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center shrink-0 z-10 border-2 border-white dark:border-slate-900">
-                                                    <div className="h-2.5 w-2.5 rounded-full bg-red-500"></div>
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">مكان التسليم</p>
-                                                    <h5 className="text-xs font-black text-slate-900 dark:text-white truncate">{s.destinationGovernorate}</h5>
-                                                    <p className="text-[10px] font-bold text-slate-500 truncate">{s.destinationCity || '---'}</p>
-                                                </div>
-                                            </div>
-                                            
-                                            {/* Connector (Desktop) */}
-                                            <div className="hidden md:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[1px] w-8 bg-slate-100 dark:bg-slate-800"></div>
-                                        </div>
-                                    </div>
-
-                                    {/* Action Footer (Inlined) */}
-                                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between pt-5 border-t border-slate-50 dark:border-slate-800 gap-5">
-                                        <div className="flex items-center gap-4">
-                                            <div className="h-10 w-10 rounded-xl bg-orange-50 dark:bg-[#eb6a1d]/10 flex items-center justify-center text-[#eb6a1d]">
-                                                <Box className="h-5 w-5" />
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <span className="text-[9px] font-black text-slate-400 tracking-wider uppercase">
-                                                    {hasNegotiation ? 'السعر المعروض من العميل' : 'سعر المزاد الحالي'}
-                                                </span>
-                                                <div className="flex items-baseline gap-1.5">
-                                                    <span className={cn(
-                                                        "text-2xl font-black",
-                                                        hasNegotiation ? "text-amber-600" : "text-slate-900 dark:text-white"
-                                                    )}>
-                                                        {hasNegotiation ? `${negotiatedPrice}` : (submitted ? `${bidPrice}` : (s.price > 0 ? `${s.price}` : 'مزايدة'))}
-                                                    </span>
-                                                    <span className="text-xs font-bold text-slate-400">ج.م</span>
-                                                    {hasNegotiation && (
-                                                        <span className="text-[10px] font-bold text-slate-300 line-through mr-2">
-                                                            {bidPrice} ج.م
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 sm:flex sm:items-center gap-3">
-                                            <button
-                                                onClick={() => navigate(`/driver/available/${s.id}`)}
-                                                className="h-13 px-6 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl flex items-center justify-center gap-2 text-xs font-black border-2 border-slate-100 dark:border-slate-700 transition-all hover:bg-slate-50 hover:border-slate-200 active:scale-95 group/details"
+                            return (
+                                <article
+                                    key={s.id}
+                                    className={cn(
+                                        'bg-white dark:bg-zinc-900 rounded-2xl p-4 sm:p-5 border shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors duration-150 flex flex-col gap-4',
+                                        hasNegotiation
+                                            ? 'border-amber-400/80 dark:border-amber-600/60'
+                                            : submitted
+                                                ? 'border-emerald-400/70 dark:border-emerald-700/60'
+                                                : 'border-zinc-200/90 dark:border-zinc-800'
+                                    )}
+                                >
+                                    {/* Top Row: Goods Type, Weight, Time & Bid Badge */}
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div className="flex items-start gap-3 min-w-0">
+                                            <div
+                                                className={cn(
+                                                    'h-10 w-10 rounded-[10px] border flex items-center justify-center shrink-0',
+                                                    hasNegotiation
+                                                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-600'
+                                                        : submitted
+                                                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-600'
+                                                            : 'bg-zinc-50 dark:bg-zinc-800 border-zinc-200/70 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400'
+                                                )}
                                             >
-                                               التفاصيل
+                                                {hasNegotiation ? (
+                                                    <TrendingUp className="h-5 w-5" strokeWidth={1.5} />
+                                                ) : (
+                                                    <Package className="h-5 w-5" strokeWidth={1.5} />
+                                                )}
+                                            </div>
+
+                                            <div className="min-w-0 space-y-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h3 className="text-sm sm:text-base !font-semibold text-zinc-900 dark:text-zinc-100">
+                                                        {getGoodsTypeLabel(s.goodsType)}
+                                                    </h3>
+                                                    {s.displayId && (
+                                                        <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400 tabular-nums">
+                                                            <bdi dir="ltr">{s.displayId}</bdi>
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex flex-wrap items-center gap-3 text-xs font-normal text-zinc-500 dark:text-zinc-400 tabular-nums">
+                                                    <span className="inline-flex items-center gap-1">
+                                                        <Weight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                                                        <span>
+                                                            {s.weight ? numberFormatter.format(Number(s.weight)) : '0'} كجم
+                                                        </span>
+                                                    </span>
+                                                    <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                                                    <span className="inline-flex items-center gap-1">
+                                                        <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                                                        <span>
+                                                            {s.createdAt
+                                                                ? formatDistanceToNow(new Date(s.createdAt), {
+                                                                      locale: ar,
+                                                                      addSuffix: true
+                                                                  })
+                                                                : 'الآن'}
+                                                        </span>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {hasNegotiation ? (
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800 text-xs font-medium text-amber-700 dark:text-amber-400 shrink-0">
+                                                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                                                <span>تفاوض من العميل</span>
+                                            </span>
+                                        ) : submitted ? (
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800 text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
+                                                <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                                <span>تم تقديم العرض</span>
+                                            </span>
+                                        ) : null}
+                                    </div>
+
+                                    {/* Middle Row: Signature Route Strip */}
+                                    <div className="bg-zinc-50/90 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-800 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 mb-0.5">
+                                                <span className="h-2 w-2 rounded-full bg-brand-primary shrink-0" />
+                                                <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                    نقطة الانطلاق
+                                                </span>
+                                            </div>
+                                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                                {s.pickupGovernorate}، {s.pickupCity || '—'}
+                                            </p>
+                                        </div>
+
+                                        <div
+                                            aria-hidden="true"
+                                            className="hidden sm:block w-12 lg:w-16 border-t border-dashed border-zinc-300 dark:border-zinc-700 shrink-0"
+                                        />
+
+                                        <div className="flex-1 min-w-0 sm:text-end">
+                                            <div className="flex items-center sm:justify-end gap-2 mb-0.5">
+                                                <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" />
+                                                <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                    نقطة التسليم
+                                                </span>
+                                            </div>
+                                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                                {s.destinationGovernorate}، {s.destinationCity || '—'}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Footer Row: Price & Actions */}
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+                                        <div className="space-y-0.5 tabular-nums">
+                                            <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                                {hasNegotiation
+                                                    ? 'السعر المقترح من العميل'
+                                                    : submitted
+                                                        ? 'عرضك المقدّم'
+                                                        : 'التسعير'}
+                                            </p>
+                                            {hasNegotiation ? (
+                                                <div className="flex items-baseline gap-2">
+                                                    <span className="text-lg font-semibold text-amber-600 dark:text-amber-400">
+                                                        {numberFormatter.format(Number(negotiatedPrice))}{' '}
+                                                        <span className="text-xs font-normal text-zinc-500">ج.م</span>
+                                                    </span>
+                                                    {bidPrice && (
+                                                        <span className="text-xs font-normal text-zinc-400 line-through">
+                                                            {numberFormatter.format(Number(bidPrice))} ج.م
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ) : submitted ? (
+                                                <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+                                                    {numberFormatter.format(Number(bidPrice) || 0)}{' '}
+                                                    <span className="text-xs font-normal text-zinc-500">ج.م</span>
+                                                </p>
+                                            ) : Number(s.price) > 0 ? (
+                                                <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+                                                    {numberFormatter.format(Number(s.price))}{' '}
+                                                    <span className="text-xs font-normal text-zinc-500">ج.م</span>
+                                                </p>
+                                            ) : (
+                                                <p className="text-sm font-medium text-brand-primary">
+                                                    مزايدة مفتوحة
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center gap-2.5 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => navigate(targetRoute)}
+                                                className="flex-1 sm:flex-initial inline-flex items-center justify-center h-9 px-4 rounded-lg bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/90 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[13px] font-medium text-zinc-700 dark:text-zinc-200 transition-colors duration-150 cursor-pointer"
+                                            >
+                                                التفاصيل
                                             </button>
-                                            
+
                                             {hasNegotiation ? (
                                                 <button
-                                                    onClick={() => navigate(`/driver/available/${s.id}`)}
-                                                    className="h-13 px-8 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-2xl flex items-center justify-center gap-3 text-xs font-black shadow-xl shadow-amber-500/30 transition-all hover:-translate-y-0.5 active:scale-95 group/negotiate"
+                                                    type="button"
+                                                    onClick={() => navigate(targetRoute)}
+                                                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[13px] font-medium transition-colors duration-150 cursor-pointer"
                                                 >
-                                                    <TrendingUp className="h-4 w-4 animate-bounce" />
-                                                    بدأ التفاوض
+                                                    <TrendingUp className="h-4 w-4" strokeWidth={1.5} />
+                                                    <span>مراجعة التفاوض</span>
                                                 </button>
-                                            ) : submitted ? (
-                                                <div className="h-13 px-6 rounded-2xl flex items-center justify-center gap-2 bg-emerald-500 text-white font-black text-xs shadow-lg shadow-emerald-500/20 border border-emerald-400/20">
-                                                    <CheckCircle2 className="h-4 w-4" />
-                                                    تم تقديم عرضك 
-                                                </div>
-                                            ) : (
+                                            ) : !submitted ? (
                                                 <button
-                                                    onClick={() => navigate(`/driver/available/${s.id}`)}
-                                                    className="h-13 px-8 bg-gradient-to-r from-[#eb6a1d] to-[#ff8c41] hover:to-[#eb6a1d] text-white rounded-2xl flex items-center justify-center gap-3 text-xs font-black shadow-xl shadow-orange-500/30 transition-all hover:-translate-y-0.5 active:scale-95 group/bid"
+                                                    type="button"
+                                                    onClick={() => navigate(targetRoute)}
+                                                    className="flex-1 sm:flex-initial inline-flex items-center justify-center h-9 px-4 rounded-lg bg-brand-primary hover:bg-[#e54900] text-white text-[13px] font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer"
                                                 >
                                                     تقديم عرض
                                                 </button>
-                                            )}
+                                            ) : null}
                                         </div>
                                     </div>
-                                </div>
-                            </motion.div>
-                        )
-                    })
+                                </article>
+                            )
+                        })}
+                    </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-slate-900 rounded-[2.5rem] border-2 border-dashed border-slate-100 dark:border-slate-800">
-                        <div className="h-24 w-24 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6">
-                            <Package className="h-10 w-10 text-slate-300" />
+                    <div className="py-14 px-6 text-center bg-white dark:bg-zinc-900 rounded-2xl border border-dashed border-zinc-300/80 dark:border-zinc-700 space-y-2.5">
+                        <div className="h-11 w-11 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center text-zinc-400 mx-auto">
+                            <Package className="h-5 w-5" strokeWidth={1.5} />
                         </div>
-                        <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">لا توجد شحنات متاحة تطابق بحثك</h3>
-                        <p className="text-slate-400 font-bold max-w-xs text-center leading-relaxed">انتظر قليلاً حتى تظهر شحنات جديدة تتناسب مع مسارك، أو وسع نطاق البحث للحصول على نتائج أكثر.</p>
+                        <h3 className="text-sm !font-semibold text-zinc-900 dark:text-zinc-100">
+                            لا توجد شحنات مطابقة
+                        </h3>
+                        <p className="text-[13px] font-normal text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto leading-[1.6]">
+                            جرّب تعديل مسار البحث أو انتظر وصول طلبات شحن جديدة
+                        </p>
                     </div>
                 )}
-            </div>
+            </section>
         </div>
     )
 }
-

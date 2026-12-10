@@ -1,23 +1,33 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
     Clock,
     User,
-    ChevronLeft
+    RefreshCcw,
+    AlertCircle,
+    MapPin,
+    ChevronLeft,
+    Package
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Card, CardContent } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
 import { Loading } from '@/components/ui/Loading'
 import { shipmentService } from '@/services/shipmentService'
-import { formatEstimatedTime, mapShipmentData } from '@/utils/shipmentUtils'
+import { formatEstimatedTime, mapShipmentData, getGoodsTypeLabel } from '@/utils/shipmentUtils'
+
+const formatNumber = (value) => new Intl.NumberFormat('en-US').format(Number(value || 0))
 
 export const IncomingOffersPage = () => {
     const [offers, setOffers] = useState([])
     const [isLoading, setIsLoading] = useState(true)
+    const [isRefreshing, setIsRefreshing] = useState(false)
     const [error, setError] = useState(null)
 
-    const fetchOffers = async () => {
-        setIsLoading(true)
+    const fetchOffers = useCallback(async (silent = false) => {
+        if (silent) {
+            setIsRefreshing(true)
+        } else {
+            setIsLoading(true)
+        }
+        setError(null)
         try {
             const rawData = await shipmentService.getNewBids()
             const offersArray = Array.isArray(rawData)
@@ -28,121 +38,206 @@ export const IncomingOffersPage = () => {
                         ? rawData.data
                         : (rawData?.bids && Array.isArray(rawData.bids))
                             ? rawData.bids
-                            : [];
+                            : []
 
-            // Map the shipment data within each offer for precision
-            const processedOffers = offersArray.map(offer => ({
+            const processedOffers = offersArray.map((offer) => ({
                 ...offer,
                 shipment: offer.shipment ? mapShipmentData(offer.shipment) : null
             }))
             setOffers(processedOffers)
         } catch (err) {
-            setError('فشل في تحميل العروض الجديدة')
+            setError('تعذّر تحميل العروض الواردة، حاول مرة أخرى')
             console.error(err)
         } finally {
             setIsLoading(false)
+            setIsRefreshing(false)
         }
-    }
-
-    useEffect(() => {
-        fetchOffers()
     }, [])
 
+    useEffect(() => {
+        fetchOffers(false)
+    }, [fetchOffers])
+
     if (isLoading) {
-        return <Loading text="جاري تحميل قائمة العروض..." />
+        return <Loading text="جاري تحميل العروض الواردة" />
     }
 
     return (
-        <div className="space-y-5 md:space-y-6 md:px-2 animate-in fade-in duration-700 font-cairo" dir="rtl">
-            {/* Header Section */}
-            <div className="relative overflow-hidden rounded-[1.25rem] md:rounded-[2rem] bg-gradient-to-br from-brand-secondary to-[#043328] p-5 md:p-8 text-white shadow-lg">
-                <div className="relative z-10 flex items-center justify-between">
-                    <div>
-                        <h1 className="text-xl md:text-2xl font-black mb-2 tracking-tight">العروض الواردة</h1>
-                        <p className="text-white/80 text-xs md:text-sm max-w-xl leading-relaxed">
-                            إليك أحدث العروض المقدمة من الكباتن لشحناتك المتاحة.
-                        </p>
+        <div className="space-y-6 pb-12" dir="rtl">
+            {/* Page Header */}
+            <header className="bg-[#18181b] border border-zinc-800 rounded-2xl p-5 sm:p-6 text-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                        <h1 className="text-xl sm:text-2xl !font-semibold text-white">العروض الواردة</h1>
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200 tabular-nums">
+                            {formatNumber(offers.length)} عرض
+                        </span>
                     </div>
-
+                    <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                        أحدث عروض الأسعار المقدّمة من الكباتن لشحناتك
+                    </p>
                 </div>
-            </div>
 
-            {/* Cards Grid */}
-            <div className="grid grid-cols-1 gap-5 md:gap-6">
-                {offers.length > 0 ? (
-                    offers.map((offer) => (
-                        <Card key={offer.id} className="group relative overflow-hidden bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-lg hover:shadow-slate-200/30 dark:hover:shadow-none transition-all duration-500 rounded-[1.25rem] md:rounded-[2rem]">
-                            <CardContent className="p-3 md:p-4 lg:p-5">
-                                <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                <button
+                    type="button"
+                    onClick={() => fetchOffers(true)}
+                    disabled={isRefreshing}
+                    className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700 text-zinc-100 text-xs sm:text-sm font-medium transition-colors disabled:opacity-60 self-start sm:self-auto cursor-pointer"
+                >
+                    <RefreshCcw
+                        className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                        strokeWidth={1.5}
+                    />
+                    <span>{isRefreshing ? 'جاري التحديث' : 'تحديث'}</span>
+                </button>
+            </header>
 
-                                    {/* 1. Driver Name */}
-                                    <div className="flex items-center gap-4 flex-1">
-                                        <div className="h-12 w-12 rounded-2xl bg-slate-50 flex items-center justify-center text-brand-primary border border-slate-100">
+            {/* Error Alert */}
+            {error && (
+                <div className="p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 rounded-2xl flex items-center justify-between gap-3 text-red-700 dark:text-red-300 text-xs sm:text-sm font-medium">
+                    <div className="flex items-center gap-2.5">
+                        <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                        <span>{error}</span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => fetchOffers(true)}
+                        className="text-xs font-semibold underline underline-offset-4 hover:text-red-800 dark:hover:text-red-200 shrink-0 cursor-pointer"
+                    >
+                        إعادة المحاولة
+                    </button>
+                </div>
+            )}
+
+            {/* Offers List */}
+            {offers.length > 0 ? (
+                <section className="bg-zinc-100/75 dark:bg-zinc-900/50 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-3 sm:p-4 space-y-3">
+                    {offers.map((offer) => {
+                        const amount = parseFloat(offer.negotiatedAmount || offer.amount || 0)
+                        const shipmentIdentifier =
+                            offer.shipment?.trackingNumber ||
+                            offer.shipment?.tracking_number ||
+                            offer.shipment?.id ||
+                            offer.shipmentId
+                        const goodsLabel = offer.shipment
+                            ? getGoodsTypeLabel(offer.shipment.goodsType, offer.shipment.otherGoodsType)
+                            : null
+                        const hasRoute = offer.shipment?.pickupCity || offer.shipment?.destinationCity
+
+                        return (
+                            <article
+                                key={offer.id}
+                                className="bg-white dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 rounded-xl p-4 sm:p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none hover:border-zinc-400/80 dark:hover:border-zinc-700 transition-colors"
+                            >
+                                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                    {/* Driver & Shipment Info */}
+                                    <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                                        <div className="h-12 w-12 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center text-zinc-500 dark:text-zinc-400 overflow-hidden shrink-0">
                                             {offer.driver?.profile_picture ? (
-                                                <img src={offer.driver.profile_picture} className="h-full w-full object-cover rounded-2xl" alt="" />
+                                                <img
+                                                    src={offer.driver.profile_picture}
+                                                    className="h-full w-full object-cover"
+                                                    alt={offer.driver?.full_name || 'كابتن'}
+                                                />
                                             ) : (
-                                                <User className="h-6 w-6 opacity-30" />
+                                                <User className="h-5 w-5" strokeWidth={1.5} />
                                             )}
                                         </div>
-                                        <div>
-                                            <div className="flex items-center gap-2 mb-1.5">
-                                                <h3 className="font-black text-lg text-slate-800 leading-none">{offer.driver?.full_name || "كابتن"}</h3>
+
+                                        <div className="min-w-0 space-y-1">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <h2 className="text-sm sm:text-base !font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                                                    {offer.driver?.full_name || 'كابتن'}
+                                                </h2>
+                                                {offer.shipment?.trackingNumber && (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                                                        <bdi dir="ltr">{offer.shipment.trackingNumber}</bdi>
+                                                    </span>
+                                                )}
                                             </div>
-                                            <p className="text-xs font-bold text-slate-400">مقدم عرض سعر لشحنتك</p>
+
+                                            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                                {goodsLabel && (
+                                                    <span className="inline-flex items-center gap-1">
+                                                        <Package className="h-3.5 w-3.5 text-zinc-400 shrink-0" strokeWidth={1.5} />
+                                                        <span>{goodsLabel}</span>
+                                                    </span>
+                                                )}
+                                                {hasRoute && (
+                                                    <span className="inline-flex items-center gap-1">
+                                                        <MapPin className="h-3.5 w-3.5 text-zinc-400 shrink-0" strokeWidth={1.5} />
+                                                        <span>
+                                                            {offer.shipment?.pickupCity || '—'} ← {offer.shipment?.destinationCity || '—'}
+                                                        </span>
+                                                    </span>
+                                                )}
+                                                {!goodsLabel && !hasRoute && (
+                                                    <span>عرض سعر على شحنتك</span>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
 
-                                    {/* 2. Price & 3. Time */}
-                                    <div className="flex items-center gap-8 md:gap-12 px-6 py-3 bg-slate-50/50 rounded-2xl border border-slate-50">
-                                        <div className="text-center">
-                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 leading-none">عرض السعر</p>
+                                    {/* Price & ETA */}
+                                    <div className="grid grid-cols-2 gap-3 sm:w-auto lg:min-w-[280px]">
+                                        <div className="rounded-xl bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5">
+                                            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-0.5">
+                                                عرض السعر
+                                            </p>
                                             <div className="flex items-baseline gap-1">
-                                                <span className="text-2xl font-black text-slate-800 tracking-tighter">
-                                                    {parseFloat(offer.negotiatedAmount || offer.amount || 0).toLocaleString()}
+                                                <span className="text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                                                    {formatNumber(amount)}
                                                 </span>
-                                                <span className="text-[10px] font-bold text-slate-400">ج.م</span>
+                                                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                                                    ج.م
+                                                </span>
                                             </div>
                                         </div>
-                                        <div className="text-center">
-                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 leading-none">وقت الوصول</p>
-                                            <span className="text-sm font-black text-brand-primary">
-                                                يصل في {formatEstimatedTime(String(offer.estimatedTime || offer.estimated_time || ''))}
-                                            </span>
+
+                                        <div className="rounded-xl bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 px-3.5 py-2.5">
+                                            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-0.5">
+                                                وقت الوصول
+                                            </p>
+                                            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                                                {formatEstimatedTime(String(offer.estimatedTime || offer.estimated_time || ''))}
+                                            </p>
                                         </div>
                                     </div>
 
-                                    {/* 4. Action Button */}
-                                    <div className="w-full md:w-auto">
-                                        <Link to={`/customer/bids/${offer.shipment?.id || offer.shipmentId}`}>
-                                            <Button className="w-full md:w-[160px] h-12 bg-brand-primary text-white rounded-2xl font-black shadow-lg shadow-brand-primary/10 hover:translate-y-[-1px] active:scale-[0.98] transition-all cursor-pointer">
-                                                تفاصيل العرض
-                                            </Button>
+                                    {/* Action */}
+                                    <div className="w-full lg:w-auto shrink-0">
+                                        <Link
+                                            to={`/customer/bids/${shipmentIdentifier}`}
+                                            className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-5 rounded-xl bg-brand-primary hover:bg-orange-600 text-white text-xs sm:text-sm font-medium transition-colors"
+                                        >
+                                            <span>تفاصيل العرض</span>
+                                            <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
                                         </Link>
                                     </div>
-
                                 </div>
-                            </CardContent>
-                        </Card>
-                    ))
-                ) : (
-                    <Card className="border-none shadow-sm dark:shadow-none bg-white dark:bg-slate-900 rounded-[1.5rem] md:rounded-[3.5rem] p-10 md:p-20 text-center relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-full h-full opacity-[0.03] pointer-events-none">
-                            <div className="absolute -top-24 -left-24 w-64 md:w-80 h-64 md:h-80 bg-brand-primary blur-[80px] md:blur-[100px] rounded-full"></div>
-                            <div className="absolute -bottom-24 -right-24 w-64 md:w-80 h-64 md:h-80 bg-brand-secondary blur-[80px] md:blur-[100px] rounded-full"></div>
-                        </div>
-
-                        <div className="relative z-10 flex flex-col items-center">
-                            <div className="h-20 w-20 md:h-28 md:w-28 bg-slate-50 dark:bg-slate-800 rounded-[1.5rem] md:rounded-[2.5rem] flex items-center justify-center mb-5 md:mb-8 shadow-inner border border-slate-100 dark:border-slate-800">
-                                <Clock className="h-8 w-8 md:h-14 md:w-14 text-slate-200" />
-                            </div>
-                            <h3 className="text-lg md:text-2xl font-black text-slate-900 dark:text-white mb-2 md:mb-3">لا توجد عروض حالية</h3>
-                            <p className="text-slate-500 font-bold mb-7 md:mb-10 max-w-sm mx-auto leading-relaxed text-xs md:text-base text-center">
-                                سيظهر هنا فور قيام الكباتن بتقديم عروض سعر لشحناتك المتاحة.
-                            </p>
-                        </div>
-                    </Card>
-                )}
-            </div>
+                            </article>
+                        )
+                    })}
+                </section>
+            ) : (
+                <section className="bg-white dark:bg-zinc-900 border border-zinc-300/80 dark:border-zinc-800 rounded-2xl p-10 sm:p-14 text-center shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none">
+                    <div className="h-12 w-12 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center mx-auto mb-4 text-zinc-400">
+                        <Clock className="h-5 w-5" strokeWidth={1.5} />
+                    </div>
+                    <h2 className="text-base sm:text-lg !font-semibold text-zinc-900 dark:text-zinc-100 mb-1.5">
+                        لا توجد عروض حالياً
+                    </h2>
+                    <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto leading-relaxed">
+                        ستظهر العروض هنا فور تقديمها من الكباتن على شحناتك المتاحة
+                    </p>
+                    <Link
+                        to="/customer/create"
+                        className="mt-5 inline-flex items-center justify-center h-10 px-5 rounded-xl bg-brand-primary hover:bg-orange-600 text-white text-xs sm:text-sm font-medium transition-colors"
+                    >
+                        إنشاء شحنة جديدة
+                    </Link>
+                </section>
+            )}
         </div>
     )
 }

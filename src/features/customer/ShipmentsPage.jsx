@@ -355,7 +355,7 @@ export const ShipmentsPage = () => {
                                                 <>
                                                     <span className="h-7 w-px bg-zinc-200 dark:bg-zinc-800 hidden sm:block" />
                                                     <Link
-                                                        to={`/customer/bids/${shipment.id}`}
+                                                        to={`/customer/bids/${shipment.trackingNumber || shipment.id}`}
                                                         className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200/70 dark:border-zinc-700/60 hover:border-brand-primary/40 text-[13px] font-medium text-zinc-800 dark:text-zinc-200 hover:text-brand-primary transition-colors duration-150"
                                                     >
                                                         <TrendingUp className="h-3.5 w-3.5 text-brand-primary shrink-0" strokeWidth={1.5} />

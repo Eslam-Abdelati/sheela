@@ -13,7 +13,7 @@ const DashboardStats = ({ statsData, isLoading }) => {
             meta: 'كل الطلبات المسجّلة',
             icon: Package,
             dotClass: 'bg-zinc-400 dark:bg-zinc-500',
-            highlight: false
+            valueClass: 'text-zinc-900 dark:text-zinc-100'
         },
         {
             label: 'قيد التنفيذ',
@@ -21,7 +21,7 @@ const DashboardStats = ({ statsData, isLoading }) => {
             meta: 'شحنات نشطة حالياً',
             icon: Truck,
             dotClass: 'bg-brand-primary',
-            highlight: true
+            valueClass: 'text-brand-primary'
         },
         {
             label: 'تم التسليم',
@@ -29,7 +29,7 @@ const DashboardStats = ({ statsData, isLoading }) => {
             meta: 'شحنات مكتملة',
             icon: CheckCircle2,
             dotClass: 'bg-emerald-600 dark:bg-emerald-500',
-            highlight: false
+            valueClass: 'text-emerald-600 dark:text-emerald-400'
         },
         {
             label: 'الشحنات الملغاة',
@@ -37,7 +37,7 @@ const DashboardStats = ({ statsData, isLoading }) => {
             meta: 'طلبات تم إلغاؤها',
             icon: XCircle,
             dotClass: 'bg-red-600 dark:bg-red-500',
-            highlight: false
+            valueClass: 'text-red-600 dark:text-red-400'
         }
     ]
 
@@ -75,9 +75,7 @@ const DashboardStats = ({ statsData, isLoading }) => {
                             <p
                                 className={cn(
                                     'text-[28px] sm:text-[32px] leading-none font-semibold tabular-nums',
-                                    stat.highlight
-                                        ? 'text-brand-primary'
-                                        : 'text-zinc-900 dark:text-zinc-100'
+                                    stat.valueClass
                                 )}
                             >
                                 {numberFormatter.format(Number(stat.value) || 0)}

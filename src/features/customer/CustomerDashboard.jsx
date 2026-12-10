@@ -362,6 +362,9 @@ export const CustomerDashboard = () => {
                                         0
                                     )
                                     const shipmentId =
+                                        offer.shipment?.trackingNumber ||
+                                        offer.shipment?.tracking_number ||
+                                        offer.shipmentDetails?.trackingNumber ||
                                         offer.shipment?.id ||
                                         offer.shipmentId ||
                                         offer.shipment_id ||

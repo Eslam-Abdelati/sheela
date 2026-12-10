@@ -329,7 +329,7 @@ export const ShipmentDetailsPage = () => {
 
                     <button
                         type="button"
-                        onClick={() => navigate(role === 'customer' ? `/customer/bids/${shipment.id}` : '#')}
+                        onClick={() => navigate(role === 'customer' ? `/customer/bids/${shipment.trackingNumber || shipment.id}` : '#')}
                         className="w-full sm:w-auto inline-flex items-center justify-center h-9 px-4 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-white text-[13px] font-medium transition-colors duration-150 cursor-pointer shrink-0"
                     >
                         مراجعة العروض
