@@ -34,7 +34,6 @@ export const DriverDashboard = () => {
 
     const [availableShipments, setAvailableShipments] = useState([])
     const [assignedShipments, setAssignedShipments] = useState([])
-    const [isOnline, setIsOnline] = useState(true)
     const [loading, setLoading] = useState(true)
     const [stats, setStats] = useState(null)
     const [isOtpModalOpen, setIsOtpModalOpen] = useState(false)
@@ -202,28 +201,12 @@ export const DriverDashboard = () => {
                             <h1 className="text-xl sm:text-2xl leading-[1.35] !font-semibold text-white">
                                 لوحة الكابتن
                             </h1>
-                            <span
-                                className={cn(
-                                    'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border',
-                                    activeTrip || isOnline
-                                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                        : 'bg-white/10 text-zinc-400 border-white/10'
-                                )}
-                            >
-                                <span
-                                    className={cn(
-                                        'h-1.5 w-1.5 rounded-full',
-                                        activeTrip || isOnline ? 'bg-emerald-400' : 'bg-zinc-500'
-                                    )}
-                                />
-                                <span>
-                                    {activeTrip
-                                        ? 'في رحلة نشطة'
-                                        : isOnline
-                                            ? 'متاح لاستقبال الشحنات'
-                                            : 'غير متاح حالياً'}
+                            {activeTrip && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                    <span>في رحلة نشطة</span>
                                 </span>
-                            </span>
+                            )}
                         </div>
 
                         <p className="text-sm font-normal text-zinc-400">
@@ -237,28 +220,8 @@ export const DriverDashboard = () => {
                         </p>
                     </div>
 
-                    {/* Controls: Availability Toggle + Actions */}
+                    {/* Controls: Actions */}
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => setIsOnline(!isOnline)}
-                            role="switch"
-                            aria-checked={isOnline}
-                            className="inline-flex items-center gap-2.5 h-10 px-3.5 rounded-[10px] bg-white/[0.06] border border-white/10 hover:bg-white/10 transition-colors duration-150 cursor-pointer"
-                        >
-                            <span
-                                className={cn(
-                                    'w-9 h-5 rounded-full p-0.5 transition-colors duration-150 flex items-center',
-                                    isOnline ? 'bg-emerald-600 justify-start' : 'bg-zinc-600 justify-end'
-                                )}
-                            >
-                                <span className="h-4 w-4 bg-white rounded-full block" />
-                            </span>
-                            <span className="text-xs font-medium text-zinc-200">
-                                {isOnline ? 'متاح' : 'غير متاح'}
-                            </span>
-                        </button>
-
                         <button
                             type="button"
                             onClick={() => navigate('/driver/active')}
