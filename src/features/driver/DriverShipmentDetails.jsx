@@ -140,7 +140,7 @@ export const DriverShipmentDetails = () => {
     const handleAcceptNegotiatedPrice = async () => {
         try {
             setUpdating(true)
-            await shipmentService.updateBidStatus(myBid.id, 'accepted')
+            await shipmentService.negotiateBid(myBid.id, myBid.negotiatedAmount)
             toast.success('تم قبول العرض')
             fetchShipmentDetails()
         } catch (err) {

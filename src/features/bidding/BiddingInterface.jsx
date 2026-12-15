@@ -362,7 +362,8 @@ export const BiddingInterface = () => {
                             const captainAgreedToNegotiation =
                                 !isAnyOfferAccepted &&
                                 Boolean(offer.negotiatedAmount) &&
-                                originalAmount === parseFloat(offer.negotiatedAmount)
+                                (offer.negotiatorRole === 'driver' ||
+                                    originalAmount === parseFloat(offer.negotiatedAmount))
                             const ratingValue =
                                 offer.driver?.averageRating ??
                                 offer.driver?.score ??
